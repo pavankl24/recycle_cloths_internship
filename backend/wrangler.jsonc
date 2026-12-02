@@ -1,0 +1,42 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "donation-reuse-api",
+  "main": "src/index.ts",
+  // Keep in sync with the installed workerd; bump deliberately.
+  "compatibility_date": "2026-11-29",
+  // Needed by the `pg` driver (TCP sockets, Buffer, etc.).
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  // ── Local development (`npm run dev`) ──────────────────────────────────────
+  // No Hyperdrive binding here: the Worker falls back to DATABASE_URL from
+  // backend/.env, which points at your local Postgres.
+  // Non-secret defaults; .env overrides them locally.
+  "vars": {
+    "CORS_ORIGINS": "http://localhost:5173",
+    "PBKDF2_ITERATIONS": "50000",
+    "JWT_TTL_SECONDS": "28800",
+    "AUTH_RATE_LIMIT_MAX": "10",
+    "AUTH_RATE_LIMIT_WINDOW_SECONDS": "60"
+  },
+
+  // ── Production (`npm run deploy` → wrangler deploy --env production) ───────
+  "env": {
+    "production": {
+      "name": "donation-reuse-api",
+      "vars": {
+        // Replace with your Cloudflare Pages URL(s), comma-separated.
+        "CORS_ORIGINS": "https://donation-reuse.pages.dev",
+        "PBKDF2_ITERATIONS": "50000",
+        "JWT_TTL_SECONDS": "28800",
+        "AUTH_RATE_LIMIT_MAX": "10",
+        "AUTH_RATE_LIMIT_WINDOW_SECONDS": "60"
+      },
+      // Create with: npx wrangler hyperdrive create donation-reuse-db --connection-string="<Neon URL>"
+      // then paste the returned id here. JWT_SECRET is set with `wrangler secret put JWT_SECRET --env production`.
+      "hyperdrive": [
+        { "binding": "HYPERDRIVE", "id": "REPLACE_WITH_HYPERDRIVE_ID" }
+      ]
+    }
+  }
+}

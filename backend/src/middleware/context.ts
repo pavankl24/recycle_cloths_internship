@@ -1,0 +1,31 @@
+import { createMiddleware } from 'hono/factory';
+import { loadConfig } from '../config';
+import { createDb } from '../db/client';
+import { AppError } from '../lib/errors';
+import type { AppEnv } from '../types';
+
+/** Loads validated config into c.var.config. */
+export const withConfig = createMiddleware<AppEnv>(async (c, next) => {
+  c.set('config', loadConfig(c.env));
+  await next();
+});
+
+/**
+ * Provides c.var.db. Production uses the Hyperdrive binding; local dev falls
+ * back to DATABASE_URL — the same code runs in both, no switch needed.
+ */
+export const withDb = createMiddleware<AppEnv>(async (c, next) => {
+  const connectionString = c.env.HYPERDRIVE?.connectionString ?? c.env.DATABASE_URL;
+  if (!connectionString) {
+    console.error('Neither HYPERDRIVE nor DATABASE_URL is configured');
+    throw new AppError(500, 'CONFIG_ERROR', 'The server is not configured correctly.');
+  }
+  const db = createDb(connectionString);
+  c.set('db', db);
+  try {
+    await next();
+  } finally {
+    // Close after the response is sent so the client is not kept waiting.
+    c.executionCtx.waitUntil(db.close());
+  }
+});

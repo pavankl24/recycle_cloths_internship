@@ -1,0 +1,36 @@
+@import 'tailwindcss';
+
+/*
+ * Accessibility-first defaults: 18px base text, high-contrast colours,
+ * visible focus rings and comfortable line height for all age groups.
+ */
+@theme {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --color-brand-50: #ecfdf5;
+  --color-brand-100: #d1fae5;
+  --color-brand-600: #059669;
+  --color-brand-700: #047857;
+  --color-brand-800: #065f46;
+}
+
+html {
+  font-size: 112.5%; /* 18px */
+}
+
+body {
+  @apply bg-stone-50 text-stone-900 antialiased leading-relaxed;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-brand-700);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
