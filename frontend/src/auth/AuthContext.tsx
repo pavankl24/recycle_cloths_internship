@@ -2,7 +2,7 @@ import { createContext, startTransition, useCallback, useContext, useEffect, use
 import { useNavigate } from 'react-router';
 import { api, configureApi } from '../lib/api';
 import { clearSession, loadSession, saveSession, type StoredSession } from '../lib/session';
-import type { AuthResponse, RegisterPayload, User } from '../types';
+import { homePath, type AuthResponse, type RegisterPayload, type User } from '../types';
 
 type Status = 'loading' | 'authenticated' | 'anonymous';
 export type LogoutReason = 'user' | 'expired';
@@ -10,10 +10,13 @@ export type LogoutReason = 'user' | 'expired';
 interface AuthState {
   status: Status;
   user: User | null;
-  login(email: string, password: string): Promise<User>;
-  register(payload: RegisterPayload): Promise<User>;
+  /** Logs in and navigates to redirect(user) (default: the role's home). */
+  login(email: string, password: string, redirect?: (u: User) => string): Promise<User>;
+  register(payload: RegisterPayload, redirect?: (u: User) => string): Promise<User>;
   logout(reason?: LogoutReason): void;
   setUser(user: User): void;
+  /** Re-reads /users/me (e.g. after the organization profile changes). */
+  refreshUser(): Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -31,11 +34,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(
     (reason: LogoutReason = 'user') => {
       clearSession();
-      if (reason === 'expired') navigate('/login', { replace: true, state: { expired: true } });
-      else navigate('/', { replace: true });
-      // React Router applies navigations as transitions. Clearing auth state in
-      // the same transition stops <ProtectedRoute> from first redirecting to /login.
+      // Navigation and auth state change in ONE transition, so React renders
+      // the destination directly instead of a route guard redirecting first.
       startTransition(() => {
+        if (reason === 'expired') navigate('/login', { replace: true, state: { expired: true } });
+        else navigate('/', { replace: true });
         setSession(null);
         setUser(null);
         setStatus('anonymous');
@@ -81,25 +84,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [session, logout]);
 
-  const startSession = useCallback((res: AuthResponse): User => {
-    const s = saveSession(res.token);
-    if (!s) throw new Error('Received an invalid session token.');
-    setSession(s);
-    setUser(res.user);
-    setStatus('authenticated');
-    return res.user;
-  }, []);
+  /**
+   * Stores the session and goes to `redirect(user)`. Navigation and state
+   * updates share ONE transition; otherwise <GuestOnly> would see the new
+   * user on /login and bounce to the default home before `redirect` applies.
+   */
+  const startSession = useCallback(
+    (res: AuthResponse, redirect: (u: User) => string): User => {
+      const s = saveSession(res.token);
+      if (!s) throw new Error('Received an invalid session token.');
+      startTransition(() => {
+        navigate(redirect(res.user), { replace: true });
+        setSession(s);
+        setUser(res.user);
+        setStatus('authenticated');
+      });
+      return res.user;
+    },
+    [navigate],
+  );
 
   const value = useMemo<AuthState>(
     () => ({
       status,
       user,
-      login: async (email, password) =>
-        startSession(await api<AuthResponse>('/auth/login', { method: 'POST', body: { email, password } })),
-      register: async (payload) =>
-        startSession(await api<AuthResponse>('/auth/register', { method: 'POST', body: payload })),
+      login: async (email, password, redirect = (u) => homePath[u.role]) =>
+        startSession(await api<AuthResponse>('/auth/login', { method: 'POST', body: { email, password } }), redirect),
+      register: async (payload, redirect = (u) => homePath[u.role]) =>
+        startSession(await api<AuthResponse>('/auth/register', { method: 'POST', body: payload }), redirect),
       logout,
       setUser,
+      refreshUser: async () => {
+        const res = await api<{ user: User }>('/users/me');
+        setUser(res.user);
+      },
     }),
     [status, user, startSession, logout],
   );

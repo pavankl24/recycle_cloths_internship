@@ -1,36 +1,155 @@
 @import 'tailwindcss';
 
 /*
- * Accessibility-first defaults: 18px base text, high-contrast colours,
- * visible focus rings and comfortable line height for all age groups.
+ * Design tokens: see DESIGN.md for the full rationale and contrast checks.
+ * Warm cream surfaces, deep forest green for primary actions, terracotta and
+ * saffron accents. Text colours are chosen to pass WCAG AA on every surface.
  */
 @theme {
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
-  --color-brand-50: #ecfdf5;
-  --color-brand-100: #d1fae5;
-  --color-brand-600: #059669;
-  --color-brand-700: #047857;
-  --color-brand-800: #065f46;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+
+  /* Surfaces */
+  --color-cream-50: #fffdf8;
+  --color-cream-100: #fbf6ec;
+  --color-cream-200: #f4ecdd;
+  --color-cream-300: #e8dcc6;
+  --color-cream-400: #d6c6a8;
+
+  /* Text */
+  --color-ink-900: #1c2621;
+  --color-ink-700: #3a4740;
+  --color-ink-500: #57645d;
+
+  /* Primary: forest green */
+  --color-forest-50: #edf5f1;
+  --color-forest-100: #d6eadf;
+  --color-forest-200: #acd3c0;
+  --color-forest-400: #4f9b7f;
+  --color-forest-500: #2d7c61;
+  --color-forest-600: #1f6a52;
+  --color-forest-700: #175643;
+  --color-forest-800: #114436;
+  --color-forest-900: #0b3128;
+
+  /* Accent: terracotta */
+  --color-terracotta-50: #fdf1ea;
+  --color-terracotta-100: #f9ddcd;
+  --color-terracotta-300: #eba584;
+  --color-terracotta-500: #d0683f;
+  --color-terracotta-600: #b5532c;
+  --color-terracotta-700: #934222;
+
+  /* Accent: saffron */
+  --color-saffron-50: #fef7e6;
+  --color-saffron-100: #fcebc4;
+  --color-saffron-300: #f6c96a;
+  --color-saffron-400: #f1b443;
+  --color-saffron-700: #7f5304;
+
+  /* Feedback */
+  --color-danger-50: #fdeeec;
+  --color-danger-600: #b3261e;
+  --color-danger-700: #8f1d17;
+
+  /* Depth */
+  --shadow-soft: 0 1px 2px rgb(28 38 33 / 0.05), 0 4px 14px -4px rgb(28 38 33 / 0.08);
+  --shadow-lift: 0 2px 6px rgb(28 38 33 / 0.06), 0 18px 40px -12px rgb(28 38 33 / 0.18);
+  --shadow-inset: inset 0 1px 0 rgb(255 255 255 / 0.6);
+
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.75rem;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-fade-in: fade-in 200ms var(--ease-out-soft);
+  --animate-slide-up: slide-up 220ms var(--ease-out-soft);
+  --animate-slide-in-right: slide-in-right 240ms var(--ease-out-soft);
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes slide-up {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes slide-in-right {
+    from { opacity: 0; transform: translateX(24px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
 }
 
-html {
-  font-size: 112.5%; /* 18px */
+@layer base {
+  html {
+    font-size: 112.5%; /* 18px base: easier reading for older users */
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-cream-100 font-sans text-ink-900 antialiased;
+    line-height: 1.6;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-display text-ink-900;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    font-variation-settings: 'opsz' 72;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    @apply bg-saffron-100 text-ink-900;
+  }
+
+  /* One clear, high-contrast focus ring everywhere (keyboard only). */
+  :focus-visible {
+    outline: 3px solid var(--color-forest-600);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  dialog::backdrop {
+    background: rgb(11 49 40 / 0.45);
+    backdrop-filter: blur(2px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
-body {
-  @apply bg-stone-50 text-stone-900 antialiased leading-relaxed;
-}
+@layer components {
+  /* Page title block used by app pages. */
+  .page-title {
+    @apply font-display text-3xl font-semibold sm:text-4xl;
+  }
 
-:focus-visible {
-  outline: 3px solid var(--color-brand-700);
-  outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition: none !important;
-    animation: none !important;
+  /* Subtle paper texture for hero/feature bands (pure CSS, no image). */
+  .paper {
+    background-color: var(--color-cream-100);
+    background-image:
+      radial-gradient(circle at 12% 18%, rgb(241 180 67 / 0.14) 0, transparent 38%),
+      radial-gradient(circle at 88% 8%, rgb(45 124 97 / 0.12) 0, transparent 42%),
+      radial-gradient(circle at 70% 92%, rgb(208 104 63 / 0.10) 0, transparent 40%);
   }
 }

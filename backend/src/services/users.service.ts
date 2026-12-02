@@ -31,11 +31,7 @@ export async function updateMe(
   if (input.newPassword !== undefined) {
     const creds = (await usersRepo.findCredentialsById(db, userId))!;
     const { ok } = await verifyPassword(input.currentPassword ?? '', creds.password_hash, creds.salt);
-    if (!ok) {
-      throw new AppError(400, 'VALIDATION_ERROR', 'Some fields are missing or invalid.', [
-        { field: 'currentPassword', message: 'Current password is incorrect.' },
-      ]);
-    }
+    if (!ok) throw errors.field('currentPassword', 'Current password is incorrect.');
     const { hash, salt } = await hashPassword(input.newPassword, config.pbkdf2Iterations);
     patch.passwordHash = hash;
     patch.salt = salt;

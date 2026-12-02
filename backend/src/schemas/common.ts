@@ -49,3 +49,75 @@ export const passwordSchema = z
   .string({ error: 'Password is required.' })
   .min(8, 'Password must be at least 8 characters.')
   .max(128, 'Password must be at most 128 characters.');
+
+/** Indian PIN code: 6 digits, first digit 1–9. */
+export const pincodeSchema = z
+  .string({ error: 'PIN code is required.' })
+  .trim()
+  .regex(/^[1-9][0-9]{5}$/, 'Enter a valid 6-digit PIN code.');
+
+/**
+ * City names are stored in Title Case ("bengaluru " → "Bengaluru") so that
+ * filters and the service_cities array can use exact matches.
+ */
+export const toTitleCase = (v: string) =>
+  v
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase()
+    .replace(/(^|[\s-])(\p{L})/gu, (_, sep: string, ch: string) => sep + ch.toUpperCase());
+
+export const citySchema = z
+  .string({ error: 'City is required.' })
+  .trim()
+  .min(2, 'City is required.')
+  .max(80, 'City name is too long.')
+  .regex(/^[\p{L} .'-]+$/u, 'City can contain letters, spaces, dots and hyphens only.')
+  .transform(toTitleCase);
+
+/** Optional free-text field: trims, and turns "" into null. */
+export const optionalText = (max: number, tooLong = `Must be at most ${max} characters.`) =>
+  z
+    .string()
+    .trim()
+    .max(max, tooLong)
+    .optional()
+    .nullable()
+    .transform((v) => (v ? v : null));
+
+/** http(s) URL or null. */
+export const optionalUrl = z
+  .string()
+  .trim()
+  .max(300, 'Link is too long.')
+  .optional()
+  .nullable()
+  .transform((v) => (v ? v : null))
+  .pipe(
+    z
+      .url({ protocol: /^https?$/, error: 'Enter a full link starting with https://' })
+      .nullable(),
+  );
+
+
+/** ?page=&pageSize= with sane bounds. */
+export const paginationQuery = {
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(12),
+};
+
+export interface Page<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+}
+
+export const toPage = <T>(items: T[], total: number, page: number, pageSize: number): Page<T> => ({
+  items,
+  page,
+  pageSize,
+  total,
+  totalPages: Math.max(1, Math.ceil(total / pageSize)),
+});

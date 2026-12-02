@@ -18,6 +18,8 @@ export interface PublicUser {
   email: string;
   phone: string | null;
   status: UserStatus;
+  /** True once the current phone number was confirmed with an OTP. */
+  phoneVerified: boolean;
   createdAt: string;
   organization: {
     id: string;
@@ -46,6 +48,7 @@ interface PublicUserRow {
   email: string;
   phone: string | null;
   status: UserStatus;
+  phone_verified: boolean;
   created_at: Date;
   org_id: string | null;
   org_type: OrgType | null;
@@ -60,6 +63,7 @@ interface PublicUserRow {
 
 const PUBLIC_USER_SELECT = `
   SELECT u.id, u.role, u.name, u.email, u.phone, u.status, u.created_at,
+         (u.phone_verified_at IS NOT NULL AND u.phone IS NOT NULL) AS phone_verified,
          o.id AS org_id, o.type AS org_type, o.name AS org_name,
          o.registration_no AS org_registration_no, o.city AS org_city,
          o.verification_status AS org_verification_status, o.verified_at AS org_verified_at,
@@ -76,6 +80,7 @@ function toPublicUser(r: PublicUserRow): PublicUser {
     email: r.email,
     phone: r.phone,
     status: r.status,
+    phoneVerified: r.phone_verified,
     createdAt: r.created_at.toISOString(),
     organization: r.org_id
       ? {
@@ -134,8 +139,8 @@ export async function insertOrganization(
   o: { userId: string; type: OrgType; name: string; registrationNo: string | null; city: string },
 ): Promise<void> {
   await db.query(
-    `INSERT INTO organizations (user_id, type, name, registration_no, city)
-     VALUES ($1, $2, $3, $4, $5)`,
+    `INSERT INTO organizations (user_id, type, name, registration_no, city, service_cities, submitted_at)
+     VALUES ($1, $2, $3, $4, $5, ARRAY[$5], now())`,
     [o.userId, o.type, o.name, o.registrationNo, o.city],
   );
 }
@@ -153,7 +158,11 @@ export async function updateUser(
     sets.push(`${column} = $${params.length}`);
   };
   if (patch.name !== undefined) add('name', patch.name);
-  if (patch.phone !== undefined) add('phone', patch.phone);
+  if (patch.phone !== undefined) {
+    add('phone', patch.phone);
+    // A different number must be verified again (RHS sees the old row values).
+    sets.push(`phone_verified_at = CASE WHEN phone IS DISTINCT FROM $${params.length} THEN NULL ELSE phone_verified_at END`);
+  }
   if (patch.passwordHash !== undefined && patch.salt !== undefined) {
     add('password_hash', patch.passwordHash);
     add('salt', patch.salt);

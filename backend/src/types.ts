@@ -13,6 +13,13 @@ export interface Bindings {
   JWT_TTL_SECONDS?: string;
   AUTH_RATE_LIMIT_MAX?: string;
   AUTH_RATE_LIMIT_WINDOW_SECONDS?: string;
+  WRITE_RATE_LIMIT_MAX?: string;
+  WRITE_RATE_LIMIT_WINDOW_SECONDS?: string;
+  SMS_PROVIDER?: string;
+  TWILIO_ACCOUNT_SID?: string;
+  TWILIO_AUTH_TOKEN?: string;
+  TWILIO_FROM?: string;
+  OTP_DEV_ECHO?: string;
 }
 
 export type Role = 'donor' | 'ngo' | 'admin';

@@ -31,16 +31,25 @@ export class AppError extends Error {
   }
 }
 
+/**
+ * Status conventions:
+ *   400 malformed request (bad JSON)      401 not logged in / bad token
+ *   403 logged in but wrong role          404 missing, or not yours (no leak)
+ *   409 conflicts with current state      422 well-formed but invalid fields
+ */
 export const errors = {
   validation: (details: unknown) =>
-    new AppError(400, 'VALIDATION_ERROR', 'Some fields are missing or invalid.', details),
+    new AppError(422, 'VALIDATION_ERROR', 'Some fields are missing or invalid.', details),
+  /** Single-field validation failure, same shape as zod failures. */
+  field: (field: string, message: string) =>
+    new AppError(422, 'VALIDATION_ERROR', 'Some fields are missing or invalid.', [{ field, message }]),
   unauthorized: (message = 'Please log in to continue.') =>
     new AppError(401, 'UNAUTHORIZED', message),
   tokenExpired: () => new AppError(401, 'TOKEN_EXPIRED', 'Your session has expired. Please log in again.'),
   forbidden: (message = 'You do not have permission to do this.') =>
     new AppError(403, 'FORBIDDEN', message),
   notFound: (message = 'Not found.') => new AppError(404, 'NOT_FOUND', message),
-  conflict: (message: string) => new AppError(409, 'CONFLICT', message),
+  conflict: (message: string, code = 'CONFLICT') => new AppError(409, code, message),
   rateLimited: (retryAfter: number) =>
     new AppError(429, 'RATE_LIMITED', `Too many attempts. Please try again in ${retryAfter} seconds.`),
 };

@@ -37,7 +37,9 @@ export const registerSchema = z.discriminatedUnion(
   'role',
   [
     z.object({ role: z.literal('donor'), ...baseRegister }),
-    z.object({ role: z.literal('ngo'), ...baseRegister, organization: organizationSchema }),
+    // Phase 2: the organization profile is normally completed afterwards in the
+    // onboarding wizard (POST /organizations). Sending it here still works (Phase 1 clients).
+    z.object({ role: z.literal('ngo'), ...baseRegister, organization: organizationSchema.optional() }),
   ],
   { error: 'Role must be "donor" or "ngo".' },
 );

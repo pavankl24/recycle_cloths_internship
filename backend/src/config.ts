@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AppError } from './lib/errors';
 import { MAX_ITERATIONS, MIN_ITERATIONS } from './lib/password';
+import type { SmsConfig } from './lib/sms';
 import type { Bindings } from './types';
 
 /** Env vars arrive as strings; coerce and validate them once per isolate. */
@@ -11,6 +12,13 @@ const configSchema = z.object({
   JWT_TTL_SECONDS: z.coerce.number().int().min(300).max(7 * 24 * 3600).default(8 * 3600),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(10),
   AUTH_RATE_LIMIT_WINDOW_SECONDS: z.coerce.number().int().min(1).default(60),
+  WRITE_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(60),
+  WRITE_RATE_LIMIT_WINDOW_SECONDS: z.coerce.number().int().min(1).default(60),
+  SMS_PROVIDER: z.enum(['console', 'twilio']).default('console'),
+  TWILIO_ACCOUNT_SID: z.string().optional(),
+  TWILIO_AUTH_TOKEN: z.string().optional(),
+  TWILIO_FROM: z.string().optional(),
+  OTP_DEV_ECHO: z.enum(['true', 'false']).default('false'),
 });
 
 export interface AppConfig {
@@ -19,6 +27,14 @@ export interface AppConfig {
   pbkdf2Iterations: number;
   jwtTtlSeconds: number;
   authRateLimit: { max: number; windowSeconds: number };
+  /** Per-user limit on POST/PUT/PATCH/DELETE outside /auth. */
+  writeRateLimit: { max: number; windowSeconds: number };
+  sms: SmsConfig;
+  /**
+   * Local development only: return the OTP in the API response so it can be
+   * shown on screen. Forced off unless the SMS provider is "console".
+   */
+  otpDevEcho: boolean;
 }
 
 // The env object is stable for the life of an isolate, so cache per object.
@@ -41,6 +57,12 @@ export function loadConfig(env: Bindings): AppConfig {
     pbkdf2Iterations: e.PBKDF2_ITERATIONS,
     jwtTtlSeconds: e.JWT_TTL_SECONDS,
     authRateLimit: { max: e.AUTH_RATE_LIMIT_MAX, windowSeconds: e.AUTH_RATE_LIMIT_WINDOW_SECONDS },
+    writeRateLimit: { max: e.WRITE_RATE_LIMIT_MAX, windowSeconds: e.WRITE_RATE_LIMIT_WINDOW_SECONDS },
+    sms:
+      e.SMS_PROVIDER === 'twilio' && e.TWILIO_ACCOUNT_SID && e.TWILIO_AUTH_TOKEN && e.TWILIO_FROM
+        ? { provider: 'twilio', twilio: { accountSid: e.TWILIO_ACCOUNT_SID, authToken: e.TWILIO_AUTH_TOKEN, from: e.TWILIO_FROM } }
+        : { provider: e.SMS_PROVIDER === 'twilio' ? 'twilio' : 'console' },
+    otpDevEcho: e.SMS_PROVIDER === 'console' && e.OTP_DEV_ECHO === 'true',
   };
   cache.set(env, config);
   return config;

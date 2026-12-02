@@ -21,3 +21,17 @@ export const validate = <T extends z.ZodType, Target extends keyof ValidationTar
       );
     }
   });
+
+/**
+ * Reads the ":id" route param and requires a UUID. Anything else is reported
+ * as 404 (the resource cannot exist), never as a validation error.
+ */
+export function uuidParamOrNotFound(id: string | undefined, what = 'Not found.'): string {
+  if (!id || !UUID_RE.test(id)) throw errors.notFound(what);
+  return id.toLowerCase();
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Escapes % and _ so user search text is matched literally inside ILIKE. */
+export const likePattern = (text: string) => `%${text.replace(/[\\%_]/g, (m) => '\\' + m)}%`;

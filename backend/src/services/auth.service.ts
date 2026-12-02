@@ -27,10 +27,12 @@ export async function register(db: Db, config: AppConfig, input: RegisterInput):
       });
       if (input.role === 'donor') {
         await usersRepo.insertDonorProfile(tx, id);
-      } else {
-        // New organizations always start as "pending" until an admin verifies them.
+      } else if (input.organization) {
+        // Phase 1 style sign-up with organization basics. New organizations
+        // always start as "pending" until an admin verifies them.
         await usersRepo.insertOrganization(tx, { userId: id, ...input.organization });
       }
+      // Otherwise the NGO completes its profile in the onboarding wizard.
       return id;
     });
   } catch (err) {

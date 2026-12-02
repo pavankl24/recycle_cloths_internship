@@ -17,7 +17,9 @@
     "PBKDF2_ITERATIONS": "50000",
     "JWT_TTL_SECONDS": "28800",
     "AUTH_RATE_LIMIT_MAX": "10",
-    "AUTH_RATE_LIMIT_WINDOW_SECONDS": "60"
+    "AUTH_RATE_LIMIT_WINDOW_SECONDS": "60",
+    "WRITE_RATE_LIMIT_MAX": "60",
+    "WRITE_RATE_LIMIT_WINDOW_SECONDS": "60"
   },
 
   // ── Production (`npm run deploy` → wrangler deploy --env production) ───────
@@ -30,7 +32,9 @@
         "PBKDF2_ITERATIONS": "50000",
         "JWT_TTL_SECONDS": "28800",
         "AUTH_RATE_LIMIT_MAX": "10",
-        "AUTH_RATE_LIMIT_WINDOW_SECONDS": "60"
+        "AUTH_RATE_LIMIT_WINDOW_SECONDS": "60",
+        "WRITE_RATE_LIMIT_MAX": "60",
+        "WRITE_RATE_LIMIT_WINDOW_SECONDS": "60"
       },
       // Create with: npx wrangler hyperdrive create donation-reuse-db --connection-string="<Neon URL>"
       // then paste the returned id here. JWT_SECRET is set with `wrangler secret put JWT_SECRET --env production`.

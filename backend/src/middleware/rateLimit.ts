@@ -6,9 +6,8 @@ import type { AppEnv } from '../types';
  * Basic fixed-window rate limiter kept in isolate memory.
  *
  * Caveat: Cloudflare runs many isolates, so in production this is a per-isolate,
- * best-effort limit (it still blunts a single client hammering /auth/login).
- * For a hard global limit, add a Cloudflare Rate Limiting rule or the Workers
- * Rate Limiting binding — see README "Deployment plan".
+ * best-effort limit (it still blunts a single client hammering an endpoint).
+ * For a hard global limit, add a Cloudflare WAF rate-limiting rule — see README.
  */
 interface Window {
   count: number;
@@ -22,12 +21,26 @@ function sweep(now: number) {
   for (const [key, w] of windows) if (w.resetAt <= now) windows.delete(key);
 }
 
-export const rateLimit = (name: string) =>
-  createMiddleware<AppEnv>(async (c, next) => {
-    const { max, windowSeconds } = c.var.config.authRateLimit;
-    // CF-Connecting-IP is set by Cloudflare's edge (and by wrangler dev) and cannot be spoofed there.
-    const ip = c.req.header('CF-Connecting-IP') ?? 'unknown';
-    const key = `${name}:${ip}`;
+const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+interface LimitOptions {
+  /** Bucket name, e.g. "login". */
+  name: string;
+  /** Which config limit to use. */
+  kind: 'auth' | 'write';
+  /** Only count POST/PUT/PATCH/DELETE (reads pass through). */
+  writesOnly?: boolean;
+}
+
+function limiter({ name, kind, writesOnly }: LimitOptions) {
+  return createMiddleware<AppEnv>(async (c, next) => {
+    if (writesOnly && READ_METHODS.has(c.req.method)) return next();
+
+    const { max, windowSeconds } = kind === 'auth' ? c.var.config.authRateLimit : c.var.config.writeRateLimit;
+    // Logged-in callers are limited per user; anonymous ones per IP.
+    // CF-Connecting-IP is set by Cloudflare's edge (and wrangler dev) and cannot be spoofed there.
+    const who = c.get('auth')?.sub ?? `ip:${c.req.header('CF-Connecting-IP') ?? 'unknown'}`;
+    const key = `${name}:${who}`;
     const now = Date.now();
 
     if (windows.size > MAX_TRACKED_KEYS) sweep(now);
@@ -50,3 +63,13 @@ export const rateLimit = (name: string) =>
     }
     await next();
   });
+}
+
+/** Strict limit for login/register (per IP). */
+export const rateLimit = (name: string) => limiter({ name, kind: 'auth' });
+
+/**
+ * Limit for state-changing requests on a router. Mount after requireAuth /
+ * requireRole so the bucket is per user:  router.use('*', requireRole('donor'), limitWrites('addresses'))
+ */
+export const limitWrites = (name: string) => limiter({ name, kind: 'write', writesOnly: true });

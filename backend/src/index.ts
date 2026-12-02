@@ -4,9 +4,15 @@ import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
 import { withConfig, withDb } from './middleware/context';
 import { notFound, onError } from './middleware/errorHandler';
+import { addressRoutes } from './routes/addresses';
+import { adminRoutes } from './routes/admin';
 import { authRoutes } from './routes/auth';
 import { dashboardRoutes } from './routes/dashboards';
+import { donorRoutes } from './routes/donor';
 import { healthRoutes } from './routes/health';
+import { notificationRoutes } from './routes/notifications';
+import { organizationRoutes } from './routes/organizations';
+import { publicRoutes } from './routes/public';
 import { usersRoutes } from './routes/users';
 import type { AppEnv } from './types';
 
@@ -33,6 +39,13 @@ app.route('/health', healthRoutes);
 app.route('/auth', authRoutes);
 app.route('/users', usersRoutes);
 app.route('/dashboards', dashboardRoutes); // role-guarded placeholders
+// Phase 2
+app.route('/donor', donorRoutes);
+app.route('/addresses', addressRoutes);
+app.route('/organizations', organizationRoutes);
+app.route('/admin', adminRoutes);
+app.route('/notifications', notificationRoutes);
+app.route('/', publicRoutes); // /categories, /stats/public
 
 app.onError(onError);
 app.notFound(notFound);
