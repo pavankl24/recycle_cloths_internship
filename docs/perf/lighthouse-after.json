@@ -1,0 +1,94 @@
+{
+  "label": "after",
+  "at": "2026-12-03T18:00:14.785Z",
+  "site": "http://localhost:8790",
+  "results": [
+    {
+      "page": "Landing",
+      "url": "http://localhost:8790/",
+      "finalUrl": "http://localhost:8790/",
+      "runs": 3,
+      "scores": {
+        "performance": 99,
+        "accessibility": 100,
+        "bestPractices": 100
+      },
+      "metrics": {
+        "fcpMs": 767,
+        "lcpMs": 2119,
+        "tbtMs": 9,
+        "cls": 0.002,
+        "siMs": 769
+      },
+      "failing": [
+        "unused-javascript: Reduce unused JavaScript (Est savings of 54 KiB)",
+        "network-dependency-tree-insight: Network dependency tree",
+        "render-blocking-insight: Render-blocking requests (Est savings of 150 ms)"
+      ],
+      "environment": {
+        "lighthouse": "13.7.0",
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "formFactor": "mobile",
+        "throttling": "simulate"
+      }
+    },
+    {
+      "page": "Login",
+      "url": "http://localhost:8790/login",
+      "finalUrl": "http://localhost:8790/login",
+      "runs": 3,
+      "scores": {
+        "performance": 98,
+        "accessibility": 100,
+        "bestPractices": 100
+      },
+      "metrics": {
+        "fcpMs": 764,
+        "lcpMs": 2468,
+        "tbtMs": 0,
+        "cls": 0,
+        "siMs": 771
+      },
+      "failing": [
+        "largest-contentful-paint: Largest Contentful Paint (2.5 s)",
+        "unused-javascript: Reduce unused JavaScript (Est savings of 57 KiB)",
+        "network-dependency-tree-insight: Network dependency tree",
+        "render-blocking-insight: Render-blocking requests (Est savings of 150 ms)"
+      ],
+      "environment": {
+        "lighthouse": "13.7.0",
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "formFactor": "mobile",
+        "throttling": "simulate"
+      }
+    },
+    {
+      "page": "Donor dashboard",
+      "url": "http://localhost:8790/donor",
+      "finalUrl": "http://localhost:8790/donor",
+      "runs": 3,
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100
+      },
+      "metrics": {
+        "fcpMs": 621,
+        "lcpMs": 621,
+        "tbtMs": 31,
+        "cls": 0,
+        "siMs": 684
+      },
+      "failing": [
+        "network-dependency-tree-insight: Network dependency tree",
+        "render-blocking-insight: Render-blocking requests"
+      ],
+      "environment": {
+        "lighthouse": "13.7.0",
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "formFactor": "mobile",
+        "throttling": "simulate"
+      }
+    }
+  ]
+}

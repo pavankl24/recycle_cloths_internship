@@ -1,0 +1,27 @@
+{
+  // The website: an assets-only Worker (Workers Static Assets), which is
+  // Cloudflare's recommended way to host a single-page app. Requests for static
+  // files are free and unlimited; no Worker code runs.
+  //   npm run build --workspace frontend   (writes dist/, including dist/_headers)
+  //   npx wrangler deploy --env production  (from frontend/)
+  // See docs/DEPLOYMENT.md.
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "donation-reuse-web",
+  "compatibility_date": "2026-11-29",
+  "assets": {
+    "directory": "./dist",
+    // Unknown paths (e.g. /donor/donations/123 on reload) get index.html.
+    "not_found_handling": "single-page-application",
+    "html_handling": "auto-trailing-slash"
+  },
+  "env": {
+    "preview": {
+      "name": "donation-reuse-web-preview",
+      "assets": { "directory": "./dist", "not_found_handling": "single-page-application", "html_handling": "auto-trailing-slash" }
+    },
+    "production": {
+      "name": "donation-reuse-web",
+      "assets": { "directory": "./dist", "not_found_handling": "single-page-application", "html_handling": "auto-trailing-slash" }
+    }
+  }
+}

@@ -20,7 +20,10 @@
     "build": "npm run build --workspace frontend"
   },
   "devDependencies": {
-    "concurrently": "9.2.5"
+    "autocannon": "9.0.0",
+    "concurrently": "9.2.5",
+    "lighthouse": "13.7.0",
+    "playwright": "1.65.2"
   },
   "engines": {
     "node": ">=20.12"

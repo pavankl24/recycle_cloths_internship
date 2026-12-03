@@ -48,11 +48,15 @@ export function Popover({
         type="button"
         aria-expanded={open}
         aria-controls={id}
-        aria-label={label}
         onClick={() => setOpen((o) => !o)}
         className="grid min-h-11 min-w-11 place-items-center rounded-xl text-ink-700 transition-colors hover:bg-cream-200 hover:text-ink-900"
       >
-        {button({ open })}
+        {/* Named by hidden text, not aria-label: the visible badge/initials are
+            decoration, and an aria-label that omits them fails "label in name". */}
+        <span className="sr-only">{label}</span>
+        <span aria-hidden className="contents">
+          {button({ open })}
+        </span>
       </button>
       {open && (
         <div

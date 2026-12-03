@@ -127,7 +127,7 @@ function HowItWorks() {
   ];
   return (
     <section id="how" aria-labelledby="how-title" className="mx-auto max-w-page scroll-mt-24 px-4 py-16 sm:px-6 lg:px-10 sm:py-20">
-      <p className="text-center text-base font-semibold uppercase tracking-wider text-terracotta-600">How it works</p>
+      <p className="text-center text-base font-semibold uppercase tracking-wider text-terracotta-700">How it works</p>
       <h2 id="how-title" className="mt-2 text-center text-3xl font-semibold sm:text-4xl">
         Three simple steps
       </h2>
@@ -162,7 +162,7 @@ function Trust() {
           <TrustArt />
         </div>
         <div>
-          <p className="text-base font-semibold uppercase tracking-wider text-terracotta-600">Why you can trust it</p>
+          <p className="text-base font-semibold uppercase tracking-wider text-terracotta-700">Why you can trust it</p>
           <h2 id="trust-title" className="mt-2 text-3xl font-semibold sm:text-4xl">
             Only verified organizations can receive donations
           </h2>
@@ -195,7 +195,7 @@ function FeaturedOrgs() {
     <section aria-labelledby="featured-title" className="mx-auto max-w-page px-4 py-16 sm:px-6 lg:px-10 sm:py-20">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-base font-semibold uppercase tracking-wider text-terracotta-600">Near you</p>
+          <p className="text-base font-semibold uppercase tracking-wider text-terracotta-700">Near you</p>
           <h2 id="featured-title" className="mt-2 text-3xl font-semibold sm:text-4xl">
             Organizations ready to receive
           </h2>
