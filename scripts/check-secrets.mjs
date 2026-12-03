@@ -11,6 +11,8 @@
  * are allowed. Matches are printed with the value masked.
  */
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
 
@@ -66,10 +68,31 @@ if (process.argv.includes('--self-test')) {
 
 const mask = (line) => line.trim().slice(0, 200).replace(/([=:]\s*["']?)([^\s"'`]{4})[^\s"'`]{4,}/g, '$1$2••••');
 
+/**
+ * Reviewed exceptions: .secret-scan-allow lists a fingerprint (first 16 hex
+ * chars of SHA-256 of the trimmed line) per line, with a comment saying why it
+ * is not a secret. A fingerprint covers exactly that line text, nothing else.
+ */
+const fingerprint = (line) => createHash('sha256').update(line.trim()).digest('hex').slice(0, 16);
+const allowed = new Set(
+  existsSync('.secret-scan-allow')
+    ? readFileSync('.secret-scan-allow', 'utf8')
+        .split('\n')
+        .map((l) => l.replace(/#.*/, '').trim())
+        .filter(Boolean)
+    : [],
+);
+
 let findings = 0;
+let allowedHits = 0;
 const report = (where, line, hits) => {
+  const fp = fingerprint(line);
+  if (allowed.has(fp)) {
+    allowedHits++;
+    return;
+  }
   findings++;
-  console.log(`  ${where}: ${hits.join(', ')}\n      ${mask(line)}`);
+  console.log(`  ${where}: ${hits.join(', ')} [fingerprint ${fp}]\n      ${mask(line)}`);
 };
 
 // 1. Env files must never be tracked (examples are fine).
@@ -112,6 +135,7 @@ for (const line of log.split('\n')) {
   }
 }
 console.log(`Commits scanned: ${commits}`);
+if (allowedHits) console.log(`Allowed by .secret-scan-allow (reviewed): ${allowedHits} match(es).`);
 
 if (findings) {
   console.log(`\n${findings} possible secret(s) found. Rotate anything real, then remove it from history.`);
