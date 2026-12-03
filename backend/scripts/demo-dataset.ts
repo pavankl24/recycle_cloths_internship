@@ -60,7 +60,10 @@ const COLLECT_NOTES = [null, 'Collected all bags', 'Picked up, thank you!', 'Ite
 const DIST_NOTES = [null, 'Given at our weekend clothing bank', 'Distributed to families at the shelter', 'Shared with children at our home'];
 const COMMENTS = [null, null, 'Very smooth pickup', 'Kind and on time', 'Took a while to schedule', 'Great work by the volunteers', 'Pickup was delayed but they called ahead'];
 
-export async function generateDemoDataset(db: pg.Client, opts: { donations?: number; seed?: number; quiet?: boolean } = {}) {
+export async function generateDemoDataset(
+  db: pg.Client,
+  opts: { donations?: number; donors?: number; orgScale?: number; seed?: number; quiet?: boolean } = {},
+) {
   const exists = (await db.query(`SELECT 1 FROM donations WHERE demo_dataset LIMIT 1`)).rowCount;
   if (exists) {
     if (!opts.quiet) console.log('Demo dataset already exists (run with "wipe" first to recreate it).');
@@ -91,7 +94,7 @@ export async function generateDemoDataset(db: pg.Client, opts: { donations?: num
     const orgs: { id: string; userId: string; city: string; cats: number[]; usable: boolean }[] = [];
     let n = 0;
     for (const c of CITIES) {
-      const count = c.weight >= 10 ? 2 : 1;
+      const count = (c.weight >= 10 ? 2 : 1) * (opts.orgScale ?? 1);
       for (let i = 0; i < count; i++, n++) {
         const status = n === 7 ? 'pending' : 'verified';
         const suspended = n === 11;
@@ -121,7 +124,7 @@ export async function generateDemoDataset(db: pg.Client, opts: { donations?: num
 
     // ── Donors (each with one address in their city) ─────────────────────
     const donors: { id: string; addressId: string; city: string; pin: string }[] = [];
-    for (let i = 0; i < 140; i++) {
+    for (let i = 0; i < (opts.donors ?? 140); i++) {
       const c = weighted();
       const created = now - between(20, 120) * D;
       const id = (
@@ -387,8 +390,14 @@ if (process.argv[1]?.replace(/\\/g, '/').endsWith('scripts/demo-dataset.ts')) {
   const db = await connect();
   await initFieldCrypto();
   try {
+    // Optional scale for performance testing (PERFORMANCE.md), e.g.
+    //   npm run db:demo -- --donations 20000 --donors 3000 --org-scale 10
+    const arg = (name: string) => {
+      const i = process.argv.indexOf(`--${name}`);
+      return i > 0 ? Number(process.argv[i + 1]) : undefined;
+    };
     if (process.argv[2] === 'wipe') await wipeDemoDataset(db);
-    else await generateDemoDataset(db);
+    else await generateDemoDataset(db, { donations: arg('donations'), donors: arg('donors'), orgScale: arg('org-scale') });
   } catch (err) {
     console.error(err instanceof Error ? err.message : err);
     process.exitCode = 1;

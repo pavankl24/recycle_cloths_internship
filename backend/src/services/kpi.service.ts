@@ -33,6 +33,16 @@ const IN = (col: string) => `(${col} >= ${START} AND ${col} < ${END})`;
 const SCOPE = `FROM donations d LEFT JOIN addresses a ON a.id = d.pickup_address_id
                WHERE ($3::text IS NULL OR a.city = $3) AND d.org_id IS NOT NULL`;
 const ITEMS = `COALESCE((SELECT sum(quantity) FROM donation_items WHERE donation_id = d.id), 0)`;
+/**
+ * Item totals for many donations at once: one grouped pass over donation_items
+ * (hash join) instead of one lookup per donation. Use with ITEMS_J.
+ * Measured on 20,000 donations: see docs/PERFORMANCE.md.
+ */
+const SCOPE_ITEMS = SCOPE.replace(
+  'FROM donations d',
+  'FROM donations d LEFT JOIN (SELECT donation_id, sum(quantity) AS q FROM donation_items GROUP BY donation_id) it ON it.donation_id = d.id',
+);
+const ITEMS_J = 'COALESCE(it.q, 0)';
 
 const num = (v: string | number | null) => (v === null ? null : Math.round(Number(v) * 100) / 100);
 
@@ -54,10 +64,10 @@ export async function periodMetrics(db: Db, r: Range, city: string | null): Prom
       `SELECT count(*) FILTER (WHERE ${IN('d.created_at')})::int AS created,
               count(*) FILTER (WHERE ${IN('d.collected_at')})::int AS collected,
               count(*) FILTER (WHERE ${IN('d.distributed_at')})::int AS distributed,
-              COALESCE(sum(${ITEMS}) FILTER (WHERE ${IN('d.created_at')}), 0)::int AS i_created,
-              COALESCE(sum(${ITEMS}) FILTER (WHERE ${IN('d.collected_at')}), 0)::int AS i_collected,
-              COALESCE(sum(${ITEMS}) FILTER (WHERE ${IN('d.distributed_at')}), 0)::int AS i_distributed
-         ${SCOPE}`,
+              COALESCE(sum(${ITEMS_J}) FILTER (WHERE ${IN('d.created_at')}), 0)::int AS i_created,
+              COALESCE(sum(${ITEMS_J}) FILTER (WHERE ${IN('d.collected_at')}), 0)::int AS i_collected,
+              COALESCE(sum(${ITEMS_J}) FILTER (WHERE ${IN('d.distributed_at')}), 0)::int AS i_distributed
+         ${SCOPE_ITEMS}`,
       p,
     )
   )[0]!;
@@ -87,10 +97,11 @@ export async function periodMetrics(db: Db, r: Range, city: string | null): Prom
   const collection = (
     await db.query<{ mean: string | null; median: string | null; n: number }>(
       `SELECT avg(h) AS mean, percentile_cont(0.5) WITHIN GROUP (ORDER BY h) AS median, count(*)::int AS n
-         FROM (SELECT extract(epoch FROM
-                        (SELECT max(created_at) FROM status_history WHERE donation_id = d.id AND to_status = 'COLLECTED')
-                      - (SELECT min(created_at) FROM status_history WHERE donation_id = d.id AND to_status = 'REQUESTED')) / 3600 AS h
-                 ${SCOPE} AND ${IN('d.collected_at')}) x
+         FROM (SELECT extract(epoch FROM max(sh.created_at) FILTER (WHERE sh.to_status = 'COLLECTED')
+                                       - min(sh.created_at) FILTER (WHERE sh.to_status = 'REQUESTED')) / 3600 AS h
+                 ${SCOPE.replace('FROM donations d', "FROM donations d JOIN status_history sh ON sh.donation_id = d.id AND sh.to_status IN ('REQUESTED', 'COLLECTED')")}
+                  AND ${IN('d.collected_at')}
+                GROUP BY d.id) x
         WHERE h IS NOT NULL`,
       p,
     )
@@ -211,21 +222,24 @@ export async function breakdowns(db: Db, q: KpiQuery) {
     p,
   );
   const byCity = await db.query<{ city: string; donations: number; items: number; distributed: number }>(
-    `SELECT COALESCE(a.city, 'Unknown') AS city, count(*)::int AS donations, sum(${ITEMS})::int AS items,
+    `SELECT COALESCE(a.city, 'Unknown') AS city, count(*)::int AS donations, sum(${ITEMS_J})::int AS items,
             count(*) FILTER (WHERE d.status = 'DISTRIBUTED')::int AS distributed
-       ${SCOPE} AND ${IN('d.created_at')}
+       ${SCOPE_ITEMS} AND ${IN('d.created_at')}
       GROUP BY 1 ORDER BY donations DESC LIMIT 12`,
     p,
   );
   // Funnel over donations created in the period: how many ever reached each stage.
   const f = (
     await db.query<{ requested: number; accepted: number; scheduled: number; collected: number; distributed: number }>(
+      // One pass: which later stages each donation ever reached (bool_or over its history).
       `SELECT count(*)::int AS requested,
-              count(*) FILTER (WHERE EXISTS (SELECT 1 FROM status_history h WHERE h.donation_id = d.id AND h.to_status = 'ACCEPTED'))::int AS accepted,
-              count(*) FILTER (WHERE EXISTS (SELECT 1 FROM status_history h WHERE h.donation_id = d.id AND h.to_status = 'SCHEDULED'))::int AS scheduled,
-              count(*) FILTER (WHERE EXISTS (SELECT 1 FROM status_history h WHERE h.donation_id = d.id AND h.to_status = 'COLLECTED'))::int AS collected,
-              count(*) FILTER (WHERE EXISTS (SELECT 1 FROM status_history h WHERE h.donation_id = d.id AND h.to_status = 'DISTRIBUTED'))::int AS distributed
-         ${SCOPE} AND ${IN('d.created_at')}`,
+              count(*) FILTER (WHERE acc)::int AS accepted, count(*) FILTER (WHERE sch)::int AS scheduled,
+              count(*) FILTER (WHERE col)::int AS collected, count(*) FILTER (WHERE dis)::int AS distributed
+         FROM (SELECT d.id, bool_or(h.to_status = 'ACCEPTED') AS acc, bool_or(h.to_status = 'SCHEDULED') AS sch,
+                      bool_or(h.to_status = 'COLLECTED') AS col, bool_or(h.to_status = 'DISTRIBUTED') AS dis
+                 ${SCOPE.replace('FROM donations d', "FROM donations d LEFT JOIN status_history h ON h.donation_id = d.id AND h.to_status IN ('ACCEPTED', 'SCHEDULED', 'COLLECTED', 'DISTRIBUTED')")}
+                  AND ${IN('d.created_at')}
+                GROUP BY d.id) x`,
       p,
     )
   )[0]!;
