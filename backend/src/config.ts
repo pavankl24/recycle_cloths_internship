@@ -30,7 +30,8 @@ const ORIGIN_RE = /^https?:\/\/[a-z0-9.-]+(:\d{1,5})?$/i;
 const configSchema = z
   .object({
     ENVIRONMENT: z.enum(['development', 'preview', 'production']).default('development'),
-    JWT_SECRET: z.string({ error: 'JWT_SECRET is missing' }).superRefine((s, ctx) => {
+    // trim(): a value piped into `wrangler secret put` may carry a trailing newline.
+    JWT_SECRET: z.string({ error: 'JWT_SECRET is missing' }).trim().superRefine((s, ctx) => {
       const p = secretProblem(s);
       if (p) ctx.addIssue({ code: 'custom', message: `JWT_SECRET ${p}` });
     }),

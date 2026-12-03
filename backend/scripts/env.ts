@@ -2,8 +2,24 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 
-/** Loads backend/.env (same file wrangler dev uses) into process.env. */
+let loaded = false;
+let explicitTarget = false;
+
+/**
+ * Loads backend/.env (same file wrangler dev uses) into process.env, but ONLY
+ * when DATABASE_URL is not already set in the shell. Setting DATABASE_URL
+ * yourself means "this other database" (e.g. production): then local values
+ * such as ADMIN_PASSWORD or DEMO_PASSWORD must never be picked up by accident,
+ * so every other setting has to be given explicitly too.
+ */
 export function loadEnv(): void {
+  if (loaded) return;
+  loaded = true;
+  if (process.env.DATABASE_URL) {
+    explicitTarget = true;
+    console.log('DATABASE_URL is set in the environment: backend/.env is NOT read.');
+    return;
+  }
   const envPath = fileURLToPath(new URL('../.env', import.meta.url));
   if (existsSync(envPath)) process.loadEnvFile(envPath);
 }
@@ -11,7 +27,11 @@ export function loadEnv(): void {
 export function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value) {
-    console.error(`Missing ${name}. Copy backend/.env.example to backend/.env and fill it in.`);
+    console.error(
+      explicitTarget
+        ? `Missing ${name}. Set it in this terminal's environment (backend/.env is not read when DATABASE_URL is set).`
+        : `Missing ${name}. Copy backend/.env.example to backend/.env and fill it in.`,
+    );
     process.exit(1);
   }
   return value;
