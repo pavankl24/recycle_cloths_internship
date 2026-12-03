@@ -12,6 +12,8 @@ export interface User {
   status: 'active' | 'suspended';
   /** Mobile number confirmed with a one-time code. */
   phoneVerified: boolean;
+  /** Shared demo login: password change and account deletion are disabled. */
+  demoAccount: boolean;
   createdAt: string;
   organization: {
     id: string;
@@ -25,9 +27,12 @@ export interface User {
   donorProfile: { defaultAddressId: string | null } | null;
 }
 
+/** Login, register and password change: a session plus the user. */
 export interface AuthResponse {
   token: string;
   expiresAt: string;
+  refreshToken: string;
+  refreshExpiresAt: string;
   user: User;
 }
 

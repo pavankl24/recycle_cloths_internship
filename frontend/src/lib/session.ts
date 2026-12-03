@@ -1,62 +1,70 @@
 /**
- * Token storage.
+ * Where the session lives in the browser (SECURITY.md "Token storage").
  *
- * Why sessionStorage (not localStorage, not a cookie)?
- * - The API lives on a different site (*.workers.dev vs *.pages.dev), so an
- *   httpOnly cookie would be a third-party cookie that many browsers block.
- * - sessionStorage is scoped to one tab and cleared when it closes, which
- *   suits shared family phones / cyber cafés better than localStorage.
- * - The token is short-lived (8h by default) and we log out the moment it
- *   expires. React escapes all rendered text, so there is no HTML injection
- *   path to read it; never use dangerouslySetInnerHTML with user data.
+ * - Access token (15 min JWT): in memory only. It is never written to any
+ *   storage, so it is gone on reload and cannot be read from storage by
+ *   anything else on the page.
+ * - Refresh token (opaque, rotated on every use): sessionStorage. It is scoped
+ *   to this tab and cleared when the tab closes, which suits shared family
+ *   phones and cyber cafés better than localStorage.
+ *
+ * Why not an httpOnly cookie? The API and the site are on different sites
+ * (two *.workers.dev subdomains, and workers.dev is on the Public Suffix
+ * List), so it would be a third-party cookie that many browsers block. With a
+ * custom domain serving both, a SameSite=Strict cookie becomes possible; see
+ * SECURITY.md. React escapes all rendered text and the CSP forbids inline and
+ * third-party scripts, which is what keeps sessionStorage out of reach.
  */
-const KEY = 'dr.session';
+const REFRESH_KEY = 'dr.refresh';
+const LEGACY_KEY = 'dr.session'; // Phase 1-5 stored an 8 h access token here.
 
-export interface StoredSession {
+export interface SessionTokens {
   token: string;
-  expiresAt: number; // epoch ms
+  expiresAt: string; // ISO
+  refreshToken: string;
+  refreshExpiresAt: string; // ISO
 }
 
-export function saveSession(token: string): StoredSession | null {
-  const expiresAt = tokenExpiry(token);
-  if (!expiresAt || expiresAt <= Date.now()) return null;
-  const session = { token, expiresAt };
-  sessionStorage.setItem(KEY, JSON.stringify(session));
-  return session;
-}
+let access: { token: string; expiresAt: number } | null = null;
 
-export function loadSession(): StoredSession | null {
+export function setSession(s: SessionTokens): void {
+  access = { token: s.token, expiresAt: Date.parse(s.expiresAt) };
   try {
-    const raw = sessionStorage.getItem(KEY);
+    sessionStorage.setItem(REFRESH_KEY, JSON.stringify({ refreshToken: s.refreshToken, refreshExpiresAt: Date.parse(s.refreshExpiresAt) }));
+  } catch {
+    /* storage disabled (private mode): the session simply ends with the page */
+  }
+}
+
+/** The access token if it is valid for at least `marginMs` more. */
+export function accessToken(marginMs = 30_000): string | null {
+  return access && access.expiresAt - marginMs > Date.now() ? access.token : null;
+}
+
+export function refreshToken(): string | null {
+  try {
+    sessionStorage.removeItem(LEGACY_KEY);
+    const raw = sessionStorage.getItem(REFRESH_KEY);
     if (!raw) return null;
-    const s = JSON.parse(raw) as StoredSession;
-    if (typeof s.token !== 'string' || typeof s.expiresAt !== 'number' || s.expiresAt <= Date.now()) {
-      clearSession();
+    const s = JSON.parse(raw) as { refreshToken?: unknown; refreshExpiresAt?: unknown };
+    if (typeof s.refreshToken !== 'string' || typeof s.refreshExpiresAt !== 'number' || s.refreshExpiresAt <= Date.now()) {
+      sessionStorage.removeItem(REFRESH_KEY);
       return null;
     }
-    return s;
+    return s.refreshToken;
   } catch {
-    clearSession();
     return null;
   }
 }
 
-export function clearSession(): void {
-  sessionStorage.removeItem(KEY);
-}
+export const hasSession = () => accessToken(0) !== null || refreshToken() !== null;
 
-/**
- * Reads the `exp` claim (seconds) from a JWT. This is only for scheduling the
- * client-side logout; the server still verifies the signature on every call.
- */
-function tokenExpiry(token: string): number | null {
+export function clearSession(): void {
+  access = null;
   try {
-    const payload = token.split('.')[1];
-    if (!payload) return null;
-    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
-    const exp = (JSON.parse(json) as { exp?: unknown }).exp;
-    return typeof exp === 'number' ? exp * 1000 : null;
+    sessionStorage.removeItem(REFRESH_KEY);
+    sessionStorage.removeItem(LEGACY_KEY);
   } catch {
-    return null;
+    /* ignore */
   }
 }

@@ -9,8 +9,8 @@
   /* Page width: one value for every layout (header, main, footer, sections). */
   --container-page: 90rem;
 
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
-  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --font-display: 'Fraunces Variable', 'Fraunces', Georgia, 'Times New Roman', serif;
 
   /* Surfaces */
   --color-cream-50: #fffdf8;
@@ -105,7 +105,6 @@
     @apply font-display text-ink-900;
     line-height: 1.15;
     letter-spacing: -0.01em;
-    font-variation-settings: 'opsz' 72;
     text-wrap: balance;
   }
 

@@ -1,7 +1,7 @@
-import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { api, configureApi } from '../lib/api';
-import { clearSession, loadSession, saveSession, type StoredSession } from '../lib/session';
+import { clearSession, hasSession, refreshToken, setSession } from '../lib/session';
 import { homePath, type AuthResponse, type RegisterPayload, type User } from '../types';
 
 type Status = 'loading' | 'authenticated' | 'anonymous';
@@ -17,29 +17,29 @@ interface AuthState {
   setUser(user: User): void;
   /** Re-reads /users/me (e.g. after the organization profile changes). */
   refreshUser(): Promise<void>;
+  /** Stores a session issued by the API outside login/register (password change). */
+  adoptSession(res: AuthResponse): void;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
-  const [session, setSession] = useState<StoredSession | null>(() => loadSession());
   const [user, setUser] = useState<User | null>(null);
-  const [status, setStatus] = useState<Status>(session ? 'loading' : 'anonymous');
-
-  // The api module reads the token through a ref so it always sees the latest.
-  const sessionRef = useRef(session);
-  sessionRef.current = session;
+  // A refresh token in this tab means we can probably restore the session.
+  const [status, setStatus] = useState<Status>(() => (hasSession() ? 'loading' : 'anonymous'));
 
   const logout = useCallback(
     (reason: LogoutReason = 'user') => {
+      // Tell the API to end this session (best effort; the tab forgets it either way).
+      const refresh = refreshToken();
+      if (reason === 'user' && refresh) void api('/auth/logout', { method: 'POST', body: { refreshToken: refresh } }).catch(() => undefined);
       clearSession();
       // Navigation and auth state change in ONE transition, so React renders
       // the destination directly instead of a route guard redirecting first.
       startTransition(() => {
         if (reason === 'expired') navigate('/login', { replace: true, state: { expired: true } });
         else navigate('/', { replace: true });
-        setSession(null);
         setUser(null);
         setStatus('anonymous');
       });
@@ -48,15 +48,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    configureApi({
-      getToken: () => sessionRef.current?.token ?? null,
-      onUnauthorized: () => logout('expired'),
-    });
+    configureApi({ onUnauthorized: () => logout('expired') });
   }, [logout]);
 
-  // Restore the user after a page refresh (token is in sessionStorage).
+  // Restore the user after a page reload: /users/me renews the access token
+  // from the refresh token in sessionStorage first.
   useEffect(() => {
-    if (!session || user) return;
+    if (status !== 'loading' || user) return;
     let cancelled = false;
     api<{ user: User }>('/users/me')
       .then(({ user }) => {
@@ -66,23 +64,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => {
         if (cancelled) return;
-        // 401 already triggered logout via onUnauthorized; other errors also drop the session.
-        clearSession();
-        setSession(null);
+        // A dead session already called logout via onUnauthorized; a network
+        // error leaves the refresh token so a reload can try again.
         setStatus('anonymous');
       });
     return () => {
       cancelled = true;
     };
-  }, [session, user]);
-
-  // Log out automatically the moment the token expires.
-  useEffect(() => {
-    if (!session) return;
-    const ms = session.expiresAt - Date.now();
-    const timer = window.setTimeout(() => logout('expired'), Math.max(0, ms));
-    return () => window.clearTimeout(timer);
-  }, [session, logout]);
+  }, [status, user]);
 
   /**
    * Stores the session and goes to `redirect(user)`. Navigation and state
@@ -91,11 +80,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    */
   const startSession = useCallback(
     (res: AuthResponse, redirect: (u: User) => string): User => {
-      const s = saveSession(res.token);
-      if (!s) throw new Error('Received an invalid session token.');
+      setSession(res);
       startTransition(() => {
         navigate(redirect(res.user), { replace: true });
-        setSession(s);
         setUser(res.user);
         setStatus('authenticated');
       });
@@ -116,6 +103,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser,
       refreshUser: async () => {
         const res = await api<{ user: User }>('/users/me');
+        setUser(res.user);
+      },
+      adoptSession: (res) => {
+        setSession(res);
         setUser(res.user);
       },
     }),

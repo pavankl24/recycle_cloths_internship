@@ -1,8 +1,11 @@
+import { accessToken, clearSession, refreshToken, setSession, type SessionTokens } from './session';
+
 /**
  * Small fetch wrapper for the backend.
- * - Adds the Bearer token when present.
+ * - Adds the in-memory access token, renewing it with the refresh token when
+ *   it is missing or expired (one shared refresh at a time).
  * - Turns the backend's { error: { code, message, details } } into ApiError.
- * - Calls the registered unauthorized handler on 401 so the app can log out.
+ * - Calls the registered unauthorized handler when the session is dead.
  */
 const BASE_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8787').replace(/\/$/, '');
 
@@ -32,20 +35,68 @@ export class ApiError extends Error {
   }
 }
 
-let getToken: () => string | null = () => null;
 let onUnauthorized: (code: string) => void = () => {};
 
-/** Wired up once by AuthProvider. */
-export function configureApi(opts: { getToken: () => string | null; onUnauthorized: (code: string) => void }) {
-  getToken = opts.getToken;
+/** Wired up once by AuthProvider: called when the session cannot be renewed. */
+export function configureApi(opts: { onUnauthorized: (code: string) => void }) {
   onUnauthorized = opts.onUnauthorized;
 }
 
-export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
-  const token = getToken();
-  let res: Response;
+const NETWORK = () => new ApiError(0, 'NETWORK_ERROR', 'Cannot reach the server. Check your internet connection and try again.');
+
+async function toApiError(res: Response, fallback = 'Something went wrong. Please try again.'): Promise<ApiError> {
+  const data = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string; details?: unknown } } | null;
+  const err = data?.error;
+  return new ApiError(res.status, err?.code ?? 'UNKNOWN_ERROR', err?.message ?? fallback, err?.details);
+}
+
+let refreshing: Promise<string | null> | null = null;
+
+/**
+ * Exchanges the stored refresh token for a new access token. Single-flight:
+ * parallel callers share one request, because each refresh token works once
+ * (a second use would look like token theft and end the session).
+ * Resolves to null when there is no session to renew.
+ */
+export function refreshAccessToken(): Promise<string | null> {
+  refreshing ??= (async () => {
+    const refresh = refreshToken();
+    if (!refresh) return null;
+    let res: Response;
+    try {
+      res = await fetch(`${BASE_URL}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken: refresh }),
+      });
+    } catch {
+      throw NETWORK();
+    }
+    if (!res.ok) {
+      const err = await toApiError(res);
+      if (res.status === 401) {
+        clearSession();
+        return null;
+      }
+      throw err;
+    }
+    const tokens = (await res.json()) as SessionTokens;
+    setSession(tokens);
+    return tokens.token;
+  })().finally(() => {
+    refreshing = null;
+  });
+  return refreshing;
+}
+
+/** A usable access token, refreshing first when it is missing or about to expire. */
+async function currentToken(): Promise<string | null> {
+  return accessToken() ?? (refreshToken() ? refreshAccessToken() : null);
+}
+
+async function send(path: string, init: { method?: string; body?: unknown }, token: string | null): Promise<Response> {
   try {
-    res = await fetch(`${BASE_URL}${path}`, {
+    return await fetch(`${BASE_URL}${path}`, {
       method: init.method ?? 'GET',
       headers: {
         ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
@@ -54,39 +105,55 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
     });
   } catch {
-    throw new ApiError(0, 'NETWORK_ERROR', 'Cannot reach the server. Check your internet connection and try again.');
+    throw NETWORK();
+  }
+}
+
+/** Neon may be waking up (scale to zero): retry idempotent reads once on 503. */
+const COLD_START_RETRY_MS = 1500;
+
+export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const isAuthCall = path.startsWith('/auth/');
+  let token = isAuthCall ? null : await currentToken();
+  let res = await send(path, init, token);
+
+  // Access token expired between our check and the server's: renew once, retry once.
+  if (res.status === 401 && token) {
+    const err = await toApiError(res.clone());
+    if (err.code === 'TOKEN_EXPIRED') {
+      token = await refreshAccessToken();
+      if (token) res = await send(path, init, token);
+    }
+  }
+  if (res.status === 503 && (init.method ?? 'GET') === 'GET') {
+    await new Promise((r) => setTimeout(r, COLD_START_RETRY_MS));
+    res = await send(path, init, token);
   }
 
-  const data: unknown = await res.json().catch(() => null);
   if (!res.ok) {
-    const err = (data as { error?: { code?: string; message?: string; details?: unknown } } | null)?.error;
-    const apiError = new ApiError(
-      res.status,
-      err?.code ?? 'UNKNOWN_ERROR',
-      err?.message ?? 'Something went wrong. Please try again.',
-      err?.details,
-    );
+    const apiError = await toApiError(res);
     // Only an authenticated call failing with 401 means our session is dead
     // (a wrong password on /auth/login is also 401 but has no token).
-    if (res.status === 401 && token) onUnauthorized(apiError.code);
+    if (res.status === 401 && token) {
+      clearSession();
+      onUnauthorized(apiError.code);
+    }
     throw apiError;
   }
-  return data as T;
+  if (res.status === 204) return undefined as T;
+  return (await res.json().catch(() => null)) as T;
 }
 
 /** Authenticated file download (e.g. CSV exports): fetches with the token and saves the file. */
 export async function apiDownload(path: string, fallbackName: string): Promise<void> {
-  const token = getToken();
+  const token = await currentToken();
   let res: Response;
   try {
     res = await fetch(`${BASE_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
   } catch {
-    throw new ApiError(0, 'NETWORK_ERROR', 'Cannot reach the server. Check your internet connection and try again.');
+    throw NETWORK();
   }
-  if (!res.ok) {
-    const data = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
-    throw new ApiError(res.status, data?.error?.code ?? 'UNKNOWN_ERROR', data?.error?.message ?? 'Download failed.');
-  }
+  if (!res.ok) throw await toApiError(res, 'Download failed.');
   const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? fallbackName;
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);

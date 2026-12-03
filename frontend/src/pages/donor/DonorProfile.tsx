@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useAuth } from '../../auth/AuthContext';
 import { PageHeader } from '../../components/PageHeader';
 import { AlertsSettingsCard } from '../../components/AlertsSettingsCard';
+import { DonorDataCard } from '../../components/DonorDataCard';
 import { PasswordChangeCard } from '../../components/PasswordChangeCard';
 import { Alert, Button, Card, CardHeader, Input, Select, SkeletonCard, useToast } from '../../components/ui';
 import { useFetch } from '../../hooks/useFetch';
@@ -123,6 +124,7 @@ export function DonorProfile() {
         )}
         <AlertsSettingsCard />
         <PasswordChangeCard />
+        <DonorDataCard />
       </div>
     </>
   );
