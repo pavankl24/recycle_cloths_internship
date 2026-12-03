@@ -124,9 +124,7 @@ export async function donationDetail(db: Db, id: string) {
        FROM collection_requests cr JOIN organizations o ON o.id = cr.org_id WHERE cr.donation_id = $1 ORDER BY cr.created_at`,
     [id],
   );
-  const complaintRows = await db.query<{ id: string }>('SELECT id FROM complaints WHERE donation_id = $1 ORDER BY created_at', [id]);
-  const complaintList = [];
-  for (const c of complaintRows) complaintList.push(await complaints.byId(db, c.id));
+  const complaintList = await complaints.forDonation(db, id);
   return {
     donation: {
       ...toAdminDonation(row),

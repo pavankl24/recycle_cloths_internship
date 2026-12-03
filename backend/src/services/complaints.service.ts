@@ -129,6 +129,11 @@ export async function byId(db: Db, id: string): Promise<ComplaintRow | null> {
   return rows[0] ? toRow(rows[0]) : null;
 }
 
+/** Every complaint about one donation, oldest first (one query). */
+export async function forDonation(db: Db, donationId: string): Promise<ComplaintRow[]> {
+  return (await db.query(`${SELECT} WHERE c.donation_id = $1 ORDER BY c.created_at`, [donationId])).map(toRow);
+}
+
 export async function mine(db: Db, userId: string) {
   const rows = await db.query(`${SELECT} WHERE c.raised_by = $1 ORDER BY c.created_at DESC LIMIT 100`, [userId]);
   return { complaints: rows.map(toRow) };
