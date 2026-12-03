@@ -1,6 +1,7 @@
 import type { DonationInput, NgoListQuery, RequestTab } from '../schemas/donations';
 import type { DonationStatus } from '../services/donationStateMachine';
 import type { Address } from './addresses.repo';
+import { decryptField, decryptNumber } from '../lib/fieldCrypto';
 import { toAddress } from './addresses.repo';
 import type { Db } from './client';
 import type { OrgType } from './organizations.repo';
@@ -275,7 +276,7 @@ export async function findForDonor(db: Db, donorId: string, id: string): Promise
     expiresAt: iso(row.expires_at),
     respondedAt: iso(row.responded_at),
     items: row.items,
-    pickupAddress: address[0] ? toAddress(address[0]) : null,
+    pickupAddress: address[0] ? await toAddress(address[0]) : null,
     organization: o
       ? { id: o.id, name: o.name, type: o.type, city: o.city, serviceCities: o.service_cities, description: o.description, website: o.website }
       : null,
@@ -480,15 +481,15 @@ export async function requestForOrg(db: Db, orgId: string, donationId: string): 
     contact: accepted
       ? {
           donorName: r.donor_name,
-          phone: r.phone,
+          phone: await decryptField(r.phone),
           address: r.line1
             ? {
-                line1: r.line1,
-                landmark: r.landmark,
+                line1: (await decryptField(r.line1))!,
+                landmark: await decryptField(r.landmark),
                 city: r.city!,
                 pincode: r.pincode!,
-                lat: r.lat === null ? null : Number(r.lat),
-                lng: r.lng === null ? null : Number(r.lng),
+                lat: await decryptNumber(r.lat),
+                lng: await decryptNumber(r.lng),
               }
             : null,
         }

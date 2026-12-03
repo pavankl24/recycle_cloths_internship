@@ -27,7 +27,7 @@ interface LimitOptions {
   /** Bucket name, e.g. "login". */
   name: string;
   /** Which config limit to use. */
-  kind: 'auth' | 'write';
+  kind: 'auth' | 'write' | 'public';
   /** Only count POST/PUT/PATCH/DELETE (reads pass through). */
   writesOnly?: boolean;
 }
@@ -36,7 +36,8 @@ function limiter({ name, kind, writesOnly }: LimitOptions) {
   return createMiddleware<AppEnv>(async (c, next) => {
     if (writesOnly && READ_METHODS.has(c.req.method)) return next();
 
-    const { max, windowSeconds } = kind === 'auth' ? c.var.config.authRateLimit : c.var.config.writeRateLimit;
+    const cfg = c.var.config;
+    const { max, windowSeconds } = kind === 'auth' ? cfg.authRateLimit : kind === 'public' ? cfg.publicRateLimit : cfg.writeRateLimit;
     // Logged-in callers are limited per user; anonymous ones per IP.
     // CF-Connecting-IP is set by Cloudflare's edge (and wrangler dev) and cannot be spoofed there.
     const who = c.get('auth')?.sub ?? `ip:${c.req.header('CF-Connecting-IP') ?? 'unknown'}`;
@@ -73,3 +74,6 @@ export const rateLimit = (name: string) => limiter({ name, kind: 'auth' });
  * requireRole so the bucket is per user:  router.use('*', requireRole('donor'), limitWrites('addresses'))
  */
 export const limitWrites = (name: string) => limiter({ name, kind: 'write', writesOnly: true });
+
+/** Per-IP limit for the unauthenticated public reads (directory, categories, stats). */
+export const limitPublic = (name: string) => limiter({ name, kind: 'public' });

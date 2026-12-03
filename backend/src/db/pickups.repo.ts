@@ -1,3 +1,4 @@
+import { decryptField } from '../lib/fieldCrypto';
 import { likePattern } from '../lib/validate';
 import type { HistoryQuery } from '../schemas/scheduling';
 import type { DonationStatus } from '../services/donationStateMachine';
@@ -164,19 +165,22 @@ export async function pickupsForOrg(db: Db, orgId: string): Promise<PickupRow[]>
       LIMIT 200`,
     [orgId],
   );
-  return rows.map((r) => ({
+  return Promise.all(rows.map(async (r) => ({
     donationId: r.id,
     status: r.status,
     donorName: r.donor_name,
-    phone: r.status === 'SCHEDULED' ? r.phone : null,
-    address: r.line1 && r.status === 'SCHEDULED' ? { line1: r.line1, landmark: r.landmark, city: r.city!, pincode: r.pincode! } : null,
+    phone: r.status === 'SCHEDULED' ? await decryptField(r.phone) : null,
+    address:
+      r.line1 && r.status === 'SCHEDULED'
+        ? { line1: (await decryptField(r.line1))!, landmark: await decryptField(r.landmark), city: r.city!, pincode: r.pincode! }
+        : null,
     itemCount: r.item_count,
     categories: r.categories,
     scheduledStart: r.scheduled_start.toISOString(),
     scheduledEnd: r.scheduled_end.toISOString(),
     collectedAt: iso(r.collected_at),
     overdue: r.overdue,
-  }));
+  })));
 }
 
 // ── History ─────────────────────────────────────────────────────────────────
@@ -310,7 +314,13 @@ export async function history(
   const params: unknown[] = [ownerId];
   const { cte, where } = historySql(viewer, q, params);
   const total = (await db.query<{ n: number }>(`${cte} SELECT count(*)::int AS n FROM h ${where}`, params))[0]!.n;
-  const paging = opts.all ? 'LIMIT 5000' : `LIMIT ${q.pageSize} OFFSET ${(q.page - 1) * q.pageSize}`;
-  const rows = await db.query<HistoryDbRow>(`${cte} SELECT ${SELECT_ROW} FROM h ${where} ORDER BY h.${SORTS[q.sort]} ${paging}`, params);
+  // Bound parameters (not interpolated), even though zod already made them integers.
+  const pageParams = opts.all ? [5000, 0] : [q.pageSize, (q.page - 1) * q.pageSize];
+  const paging = `LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
+  // SORTS[q.sort] maps a zod enum to a fixed column name, never raw input.
+  const rows = await db.query<HistoryDbRow>(`${cte} SELECT ${SELECT_ROW} FROM h ${where} ORDER BY h.${SORTS[q.sort]} ${paging}`, [
+    ...params,
+    ...pageParams,
+  ]);
   return { items: rows.map(toHistory), total };
 }

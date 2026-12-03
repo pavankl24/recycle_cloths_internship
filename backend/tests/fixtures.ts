@@ -4,7 +4,11 @@
  */
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { loadConfig } from '../src/config';
 import { createDb, type Db } from '../src/db/client';
+import { configureFieldCrypto, encryptField } from '../src/lib/fieldCrypto';
+import { issueToken } from '../src/services/token.service';
+import type { Bindings, Role } from '../src/types';
 import * as donationsRepo from '../src/db/donations.repo';
 import type { Actor } from '../src/services/donationStateMachine';
 
@@ -12,6 +16,26 @@ const envPath = fileURLToPath(new URL('../.env', import.meta.url));
 if (existsSync(envPath)) process.loadEnvFile(envPath);
 export const DATABASE_URL = process.env.DATABASE_URL ?? '';
 if (!DATABASE_URL) throw new Error('Set DATABASE_URL in backend/.env to run the tests.');
+
+/** Worker bindings for app.fetch() in tests (development environment). */
+export const testEnv = {
+  DATABASE_URL,
+  ENVIRONMENT: 'development',
+  JWT_SECRET: process.env.JWT_SECRET,
+  DATA_ENCRYPTION_KEY: process.env.DATA_ENCRYPTION_KEY,
+  CORS_ORIGINS: 'http://localhost:5173',
+} as unknown as Bindings;
+export const testConfig = loadConfig(testEnv);
+// Repositories encrypt/decrypt phone and address fields: same key as the API.
+await configureFieldCrypto(testConfig.dataKey, testConfig.dataKeyPrevious);
+
+export const testCtx = { waitUntil: () => undefined, passThroughOnException: () => undefined, props: {} } as unknown as ExecutionContext;
+
+/** A valid access token for an existing user (current token_version). */
+export async function tokenFor(db: Db, userId: string, role: Role): Promise<string> {
+  const tv = (await db.query<{ token_version: number }>('SELECT token_version FROM users WHERE id = $1', [userId]))[0]?.token_version ?? 0;
+  return (await issueToken(testConfig, { id: userId, role, tokenVersion: tv })).token;
+}
 
 const IST = 330 * 60_000;
 
@@ -40,12 +64,12 @@ export interface TestDonor {
 export class Fixture {
   readonly db: Db = createDb(DATABASE_URL);
   readonly run = `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  private readonly userIds: string[] = [];
+  readonly userIds: string[] = [];
 
   async user(role: 'donor' | 'ngo' | 'admin', label: string, phone: string | null = null): Promise<string> {
     const rows = await this.db.query<{ id: string }>(
       `INSERT INTO users (role, name, email, phone, password_hash, salt) VALUES ($1, $2, $3, $4, 'test', 'test') RETURNING id`,
-      [role, `${label} Tester`, `${label.toLowerCase()}.${this.run}@example.test`, phone],
+      [role, `${label} Tester`, `${label.toLowerCase()}.${this.run}@example.test`, await encryptField(phone)],
     );
     this.userIds.push(rows[0]!.id);
     return rows[0]!.id;
@@ -55,8 +79,8 @@ export class Fixture {
     const id = await this.user('donor', label, '+919000011122');
     const addressId = (
       await this.db.query<{ id: string }>(
-        `INSERT INTO addresses (user_id, line1, city, pincode, is_default) VALUES ($1, '7, Private Lane', $2, '560001', true) RETURNING id`,
-        [id, city],
+        `INSERT INTO addresses (user_id, line1, city, pincode, is_default) VALUES ($1, $3, $2, '560001', true) RETURNING id`,
+        [id, city, await encryptField('7, Private Lane')],
       )
     )[0]!.id;
     return { id, addressId, actor: { type: 'user', userId: id, role: 'donor' } };

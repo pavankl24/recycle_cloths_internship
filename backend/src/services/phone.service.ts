@@ -10,6 +10,7 @@ import {
   hashCode,
   safeEqualHex,
 } from '../lib/otp';
+import { decryptField, encryptField } from '../lib/fieldCrypto';
 import { createSmsSender } from '../lib/sms';
 
 /**
@@ -29,7 +30,7 @@ interface UserPhoneRow {
 async function loadUser(db: Db, userId: string): Promise<UserPhoneRow> {
   const rows = await db.query<UserPhoneRow>('SELECT phone, phone_verified_at FROM users WHERE id = $1', [userId]);
   if (!rows[0]) throw errors.unauthorized('Your account no longer exists. Please log in again.');
-  return rows[0];
+  return { ...rows[0], phone: await decryptField(rows[0].phone) };
 }
 
 export interface SendResult {
@@ -74,7 +75,7 @@ export async function sendCode(db: Db, config: AppConfig, userId: string): Promi
     await tx.query(
       `INSERT INTO phone_otps (user_id, phone, code_hash, expires_at)
        VALUES ($1, $2, $3, now() + make_interval(secs => $4))`,
-      [userId, user.phone, await hashCode(config.jwtSecret, userId, code), OTP_TTL_SECONDS],
+      [userId, await encryptField(user.phone), await hashCode(config.jwtSecret, userId, code), OTP_TTL_SECONDS],
     );
     return user.phone;
   });
@@ -113,7 +114,7 @@ export async function verifyCode(db: Db, config: AppConfig, userId: string, code
     const otp = rows[0];
     const fresh = () => new AppError(410, 'OTP_EXPIRED', 'This code has expired. Please request a new one.');
 
-    if (!otp || otp.phone !== user.phone) return fresh(); // no code, or phone changed since sending
+    if (!otp || (await decryptField(otp.phone)) !== user.phone) return fresh(); // no code, or phone changed since sending
     if (otp.expired) {
       await tx.query('UPDATE phone_otps SET consumed_at = now() WHERE id = $1', [otp.id]);
       return fresh();

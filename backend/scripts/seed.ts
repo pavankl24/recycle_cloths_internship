@@ -6,9 +6,10 @@
  *   npm run db:seed
  */
 import type pg from 'pg';
+import { encryptField } from '../src/lib/fieldCrypto';
 import { hashPassword } from '../src/lib/password';
 import { DEMO_DONATIONS, DEMO_DONORS, DEMO_ORGS } from './demo-data';
-import { connect, requireEnv } from './env';
+import { connect, initFieldCrypto, requireEnv } from './env';
 
 const CATEGORIES: Record<string, string[]> = {
   Clothes: ['Men', 'Women', 'Kids', 'Winter Wear', 'Footwear'],
@@ -17,6 +18,7 @@ const CATEGORIES: Record<string, string[]> = {
 
 async function main() {
   const db = await connect();
+  await initFieldCrypto();
   try {
     await db.query('BEGIN');
 
@@ -24,7 +26,7 @@ async function main() {
     const email = requireEnv('ADMIN_EMAIL').trim().toLowerCase();
     const password = requireEnv('ADMIN_PASSWORD');
     if (password.length < 8) throw new Error('ADMIN_PASSWORD must be at least 8 characters.');
-    const iterations = Number(process.env.PBKDF2_ITERATIONS ?? 50_000);
+    const iterations = Number(process.env.PBKDF2_ITERATIONS ?? 20_000);
     const { hash, salt } = await hashPassword(password, iterations);
 
     const admin = await db.query(
@@ -89,7 +91,7 @@ async function insertDemoUser(
     `INSERT INTO users (role, name, email, phone, password_hash, salt)
      VALUES ($1, $2, $3, $4, $5, $6)
      ON CONFLICT (email) DO NOTHING RETURNING id`,
-    [u.role, u.name, u.email, u.phone, hash, salt],
+    [u.role, u.name, u.email, await encryptField(u.phone), hash, salt],
   );
   return res.rows[0]?.id ?? null;
 }
@@ -107,7 +109,7 @@ async function seedDemo(db: pg.Client, adminId: string, password: string, iterat
     const address = await db.query<{ id: string }>(
       `INSERT INTO addresses (user_id, label, line1, landmark, city, pincode)
        VALUES ($1, 'Work', $2, $3, $4, $5) RETURNING id`,
-      [userId, o.address.line1, o.address.landmark, o.city, o.address.pincode],
+      [userId, await encryptField(o.address.line1), await encryptField(o.address.landmark), o.city, o.address.pincode],
     );
     const reviewed = o.status !== 'pending';
     const org = await db.query<{ id: string }>(
@@ -118,7 +120,7 @@ async function seedDemo(db: pg.Client, adminId: string, password: string, iterat
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, now() - interval '3 days')
        RETURNING id`,
       [
-        userId, o.type, o.name, o.registrationNo, o.city, o.description, d.contactName, d.phone,
+        userId, o.type, o.name, o.registrationNo, o.city, o.description, d.contactName, await encryptField(d.phone),
         address.rows[0]!.id, o.serviceCities, o.website, o.status, o.rejectionReason ?? null,
         reviewed ? adminId : null, reviewed ? new Date() : null,
       ],
@@ -146,7 +148,7 @@ async function seedDemo(db: pg.Client, adminId: string, password: string, iterat
       const res = await db.query<{ id: string }>(
         `INSERT INTO addresses (user_id, label, line1, landmark, city, pincode, is_default)
          VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-        [userId, a.label, a.line1, a.landmark, a.city, a.pincode, a.isDefault],
+        [userId, a.label, await encryptField(a.line1), await encryptField(a.landmark), a.city, a.pincode, a.isDefault],
       );
       if (a.isDefault) defaultId = res.rows[0]!.id;
     }

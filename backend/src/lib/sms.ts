@@ -15,13 +15,19 @@ export interface SmsSender {
 
 export interface SmsConfig {
   provider: 'console' | 'twilio';
+  /** Console provider only: print the message (with the code) to the log. Development only. */
+  logMessages?: boolean;
   twilio?: { accountSid: string; authToken: string; from: string };
 }
 
 class ConsoleSender implements SmsSender {
+  constructor(private readonly logMessages: boolean) {}
+
   async send(to: string, message: string) {
-    // Mask most of the number in logs.
-    console.log(`[sms:console] to ${to.slice(0, 3)}••••${to.slice(-3)}: ${message}`);
+    // Development only: the code is printed so you can type it in. Outside
+    // development nothing identifying (no number, no code) is logged.
+    if (this.logMessages) console.log(`[sms:console] to ••••${to.slice(-3)}: ${message}`);
+    else console.log('[sms:console] SMS provider is "console": message not sent.');
   }
 }
 
@@ -39,7 +45,8 @@ class TwilioSender implements SmsSender {
     });
     if (!res.ok) {
       // Log the provider error server-side only; callers show a generic message.
-      console.error('Twilio send failed', res.status, await res.text().catch(() => ''));
+      // Status only: the provider's body can echo the phone number.
+      console.error(JSON.stringify({ level: 'error', event: 'sms_send_failed', provider: 'twilio', status: res.status }));
       throw new Error('SMS_SEND_FAILED');
     }
   }
@@ -50,5 +57,5 @@ export function createSmsSender(config: SmsConfig): SmsSender {
     if (!config.twilio) throw new Error('Twilio SMS provider selected but TWILIO_* settings are missing.');
     return new TwilioSender(config.twilio);
   }
-  return new ConsoleSender();
+  return new ConsoleSender(config.logMessages ?? false);
 }

@@ -3,7 +3,6 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { generateDemoDataset } from '../scripts/demo-dataset';
 import app from '../src/index';
-import { loadConfig } from '../src/config';
 import { createDb } from '../src/db/client';
 import * as categoriesRepo from '../src/db/categories.repo';
 import { csvCell } from '../src/lib/csv';
@@ -18,8 +17,7 @@ import * as kpi from '../src/services/kpi.service';
 import * as ngoService from '../src/services/ngoRequests.service';
 import * as reports from '../src/services/reports.service';
 import * as slots from '../src/services/slots.service';
-import { issueToken } from '../src/services/token.service';
-import { DATABASE_URL, Fixture, tomorrowSlot, type TestDonor, type TestOrg } from './fixtures';
+import { DATABASE_URL, Fixture, testCtx, testEnv, tokenFor, tomorrowSlot, type TestDonor, type TestOrg } from './fixtures';
 
 const fx = new Fixture();
 const db = fx.db;
@@ -147,8 +145,8 @@ describe('complaint lifecycle', () => {
 // ── Admin authorization (real HTTP stack) ──────────────────────────────────
 
 describe('admin routes are admin-only', () => {
-  const env = { DATABASE_URL, JWT_SECRET: process.env.JWT_SECRET, CORS_ORIGINS: 'http://localhost:5173' };
-  const ctx = { waitUntil: () => undefined, passThroughOnException: () => undefined, props: {} } as unknown as ExecutionContext;
+  const env = testEnv;
+  const ctx = testCtx;
   const uuid = '00000000-0000-4000-8000-000000000000';
   const routes: [string, string][] = [
     ['GET', '/admin/stats'],
@@ -179,9 +177,8 @@ describe('admin routes are admin-only', () => {
   ];
 
   it.each(['donor', 'ngo'] as const)('%s gets 403 on every admin route; no token gets 401', async (role) => {
-    const config = loadConfig(env);
     const userId = role === 'donor' ? donor.id : ngo.userId;
-    const { token } = await issueToken(config, { id: userId, role });
+    const token = await tokenFor(db, userId, role);
     for (const [method, path] of routes) {
       const res = await app.fetch(
         new Request(`http://local${path}`, { method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: method === 'GET' ? undefined : '{}' }),
@@ -195,7 +192,7 @@ describe('admin routes are admin-only', () => {
   });
 
   it('an admin token gets through', async () => {
-    const { token } = await issueToken(loadConfig(env), { id: adminId, role: 'admin' });
+    const token = await tokenFor(db, adminId, 'admin');
     const res = await app.fetch(new Request('http://local/admin/kpis', { headers: { Authorization: `Bearer ${token}` } }), env, ctx);
     expect(res.status).toBe(200);
   });

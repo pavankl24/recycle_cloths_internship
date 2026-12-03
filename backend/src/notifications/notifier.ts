@@ -45,7 +45,8 @@ export const inAppChannel: NotificationChannel = {
 export const emailChannelStub: NotificationChannel = {
   name: 'email',
   async send(_db, n) {
-    console.log(`[email stub] would email user ${n.userId}: [${n.type}] ${n.message}`);
+    // Ids and type only: the message text can contain names.
+    console.log(JSON.stringify({ level: 'info', event: 'email_stub', userId: n.userId, type: n.type }));
   },
 };
 

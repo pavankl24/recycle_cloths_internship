@@ -1,3 +1,4 @@
+import { decryptField, decryptNumber, encryptField, encryptNumber } from '../lib/fieldCrypto';
 import type { AddressInput } from '../schemas/addresses';
 import type { Db } from './client';
 
@@ -29,7 +30,7 @@ interface AddressRow {
   landmark: string | null;
   city: string;
   pincode: string;
-  lat: string | null; // NUMERIC arrives as string from pg
+  lat: string | null; // encrypted text (legacy rows: plain number text)
   lng: string | null;
   is_default: boolean;
   created_at: Date;
@@ -38,15 +39,19 @@ interface AddressRow {
 
 const COLUMNS = 'id, label, line1, landmark, city, pincode, lat, lng, is_default, created_at, updated_at';
 
-export const toAddress = (r: AddressRow): Address => ({
+/**
+ * line1, landmark, lat and lng are encrypted at rest (lib/fieldCrypto);
+ * label, city and pincode stay plain for filtering and KPIs.
+ */
+export const toAddress = async (r: AddressRow): Promise<Address> => ({
   id: r.id,
   label: r.label,
-  line1: r.line1,
-  landmark: r.landmark,
+  line1: (await decryptField(r.line1))!,
+  landmark: await decryptField(r.landmark),
   city: r.city,
   pincode: r.pincode,
-  lat: r.lat === null ? null : Number(r.lat),
-  lng: r.lng === null ? null : Number(r.lng),
+  lat: await decryptNumber(r.lat),
+  lng: await decryptNumber(r.lng),
   isDefault: r.is_default,
   createdAt: r.created_at.toISOString(),
   updatedAt: r.updated_at.toISOString(),
@@ -62,7 +67,7 @@ export async function listByUser(db: Db, userId: string): Promise<Address[]> {
       ORDER BY is_default DESC, created_at DESC`,
     [userId],
   );
-  return rows.map(toAddress);
+  return Promise.all(rows.map(toAddress));
 }
 
 export async function findOwned(db: Db, userId: string, id: string): Promise<Address | null> {
@@ -70,7 +75,7 @@ export async function findOwned(db: Db, userId: string, id: string): Promise<Add
     `SELECT ${COLUMNS} FROM addresses WHERE id = $1 AND user_id = $2 AND archived_at IS NULL`,
     [id, userId],
   );
-  return rows[0] ? toAddress(rows[0]) : null;
+  return rows[0] ? await toAddress(rows[0]) : null;
 }
 
 /**
@@ -89,21 +94,28 @@ export async function countActive(db: Db, userId: string): Promise<number> {
   return rows[0]!.n;
 }
 
+/** The encrypted column values for an address. */
+async function sealed(a: Pick<AddressInput, 'line1' | 'landmark' | 'lat' | 'lng'>) {
+  return [await encryptField(a.line1), await encryptField(a.landmark), await encryptNumber(a.lat ?? null), await encryptNumber(a.lng ?? null)] as const;
+}
+
 export async function insert(db: Db, userId: string, a: AddressInput): Promise<string> {
+  const [line1, landmark, lat, lng] = await sealed(a);
   const rows = await db.query<{ id: string }>(
     `INSERT INTO addresses (user_id, label, line1, landmark, city, pincode, lat, lng)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-    [userId, a.label, a.line1, a.landmark, a.city, a.pincode, a.lat ?? null, a.lng ?? null],
+    [userId, a.label, line1, landmark, a.city, a.pincode, lat, lng],
   );
   return rows[0]!.id;
 }
 
 export async function update(db: Db, userId: string, id: string, a: AddressInput): Promise<void> {
+  const [line1, landmark, lat, lng] = await sealed(a);
   await db.query(
     `UPDATE addresses
         SET label = $3, line1 = $4, landmark = $5, city = $6, pincode = $7, lat = $8, lng = $9, updated_at = now()
       WHERE id = $1 AND user_id = $2 AND archived_at IS NULL`,
-    [id, userId, a.label, a.line1, a.landmark, a.city, a.pincode, a.lat ?? null, a.lng ?? null],
+    [id, userId, a.label, line1, landmark, a.city, a.pincode, lat, lng],
   );
 }
 

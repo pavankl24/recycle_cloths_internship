@@ -23,3 +23,13 @@ export async function connect(): Promise<pg.Client> {
   await client.connect();
   return client;
 }
+
+/**
+ * Scripts that write phone numbers or street addresses must encrypt them
+ * exactly like the API does (same DATA_ENCRYPTION_KEY, see SECURITY.md).
+ */
+export async function initFieldCrypto(): Promise<void> {
+  loadEnv();
+  const { configureFieldCrypto } = await import('../src/lib/fieldCrypto');
+  await configureFieldCrypto(requireEnv('DATA_ENCRYPTION_KEY'), process.env.DATA_ENCRYPTION_KEY_PREVIOUS || null);
+}

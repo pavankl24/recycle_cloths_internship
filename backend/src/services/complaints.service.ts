@@ -1,6 +1,7 @@
 import type { Db } from '../db/client';
 import { audit } from '../lib/audit';
 import { errors } from '../lib/errors';
+import { decryptField } from '../lib/fieldCrypto';
 import { notifyAdmins, notifyEvent } from '../notifications/notifier';
 import type { AdminComplaintsQuery, ComplaintActionInput, CreateComplaintInput } from '../schemas/admin';
 import { toPage } from '../schemas/common';
@@ -191,9 +192,9 @@ export async function adminDetail(db: Db, id: string) {
   const related = (await db.query(`${SELECT} WHERE c.donation_id = $1 AND c.id <> $2 ORDER BY c.created_at`, [complaint.donationId, id])).map(toRow);
   return {
     complaint,
-    donor: { id: parties.donor_id, name: parties.donor_name, email: parties.donor_email, phone: parties.donor_phone },
+    donor: { id: parties.donor_id, name: parties.donor_name, email: parties.donor_email, phone: await decryptField(parties.donor_phone) },
     organization: parties.org_id
-      ? { id: parties.org_id, name: parties.org_name, contactPerson: parties.org_contact, phone: parties.org_phone, email: parties.org_email }
+      ? { id: parties.org_id, name: parties.org_name, contactPerson: parties.org_contact, phone: await decryptField(parties.org_phone), email: parties.org_email }
       : null,
     related,
   };

@@ -1,3 +1,4 @@
+import { decryptField, encryptField } from '../lib/fieldCrypto';
 import { likePattern } from '../lib/validate';
 import type { AdminListQuery, OrganizationInput, PublicListQuery } from '../schemas/organizations';
 import type { Db } from './client';
@@ -104,7 +105,8 @@ const PRIVATE_SELECT = `
     FROM organizations o
     LEFT JOIN addresses a ON a.id = o.address_id`;
 
-const toPrivate = (r: PrivateRow): PrivateOrg => ({
+/** contact_phone and the street address are encrypted at rest (lib/fieldCrypto). */
+const toPrivate = async (r: PrivateRow): Promise<PrivateOrg> => ({
   id: r.id,
   userId: r.user_id,
   type: r.type,
@@ -112,14 +114,14 @@ const toPrivate = (r: PrivateRow): PrivateOrg => ({
   registrationNo: r.registration_no,
   description: r.description,
   contactPerson: r.contact_person,
-  contactPhone: r.contact_phone,
+  contactPhone: await decryptField(r.contact_phone),
   city: r.city,
   serviceCities: r.service_cities,
   website: r.website,
   documentUrl: r.document_url,
   address:
     r.address_id && r.addr_line1
-      ? { id: r.address_id, line1: r.addr_line1, landmark: r.addr_landmark, city: r.addr_city!, pincode: r.addr_pincode! }
+      ? { id: r.address_id, line1: (await decryptField(r.addr_line1))!, landmark: await decryptField(r.addr_landmark), city: r.addr_city!, pincode: r.addr_pincode! }
       : null,
   categories: r.categories,
   verificationStatus: r.verification_status,
@@ -134,12 +136,12 @@ const toPrivate = (r: PrivateRow): PrivateOrg => ({
 /** `lock` adds FOR UPDATE on the organization row (use inside a transaction). */
 export async function findByUserId(db: Db, userId: string, lock = false): Promise<PrivateOrg | null> {
   const rows = await db.query<PrivateRow>(`${PRIVATE_SELECT} WHERE o.user_id = $1${lock ? ' FOR UPDATE OF o' : ''}`, [userId]);
-  return rows[0] ? toPrivate(rows[0]) : null;
+  return rows[0] ? await toPrivate(rows[0]) : null;
 }
 
 export async function findById(db: Db, id: string, lock = false): Promise<PrivateOrg | null> {
   const rows = await db.query<PrivateRow>(`${PRIVATE_SELECT} WHERE o.id = $1${lock ? ' FOR UPDATE OF o' : ''}`, [id]);
-  return rows[0] ? toPrivate(rows[0]) : null;
+  return rows[0] ? await toPrivate(rows[0]) : null;
 }
 
 // ── Writes ────────────────────────────────────────────────────────────────
@@ -152,18 +154,20 @@ export async function saveAddress(
   a: OrganizationInput['address'],
   city: string,
 ): Promise<string> {
+  const line1 = await encryptField(a.line1);
+  const landmark = await encryptField(a.landmark);
   if (existingId) {
     await db.query(
       `UPDATE addresses SET line1 = $3, landmark = $4, city = $5, pincode = $6, updated_at = now()
         WHERE id = $1 AND user_id = $2`,
-      [existingId, userId, a.line1, a.landmark, city, a.pincode],
+      [existingId, userId, line1, landmark, city, a.pincode],
     );
     return existingId;
   }
   const rows = await db.query<{ id: string }>(
     `INSERT INTO addresses (user_id, label, line1, landmark, city, pincode)
      VALUES ($1, 'Work', $2, $3, $4, $5) RETURNING id`,
-    [userId, a.line1, a.landmark, city, a.pincode],
+    [userId, line1, landmark, city, a.pincode],
   );
   return rows[0]!.id;
 }
@@ -175,7 +179,7 @@ export async function insert(db: Db, userId: string, o: OrganizationInput, addre
         address_id, service_cities, website, document_url, verification_status, submitted_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'pending', now())
      RETURNING id`,
-    [userId, o.type, o.name, o.registrationNo, o.city, o.description, o.contactPerson, o.contactPhone,
+    [userId, o.type, o.name, o.registrationNo, o.city, o.description, o.contactPerson, await encryptField(o.contactPhone),
      addressId, o.serviceCities, o.website, o.documentUrl],
   );
   return rows[0]!.id;
@@ -189,7 +193,7 @@ export async function updateDetails(db: Db, id: string, o: OrganizationInput, ad
             contact_phone = $8, address_id = $9, service_cities = $10, website = $11, document_url = $12,
             updated_at = now()
       WHERE id = $1`,
-    [id, o.type, o.name, o.registrationNo, o.city, o.description, o.contactPerson, o.contactPhone,
+    [id, o.type, o.name, o.registrationNo, o.city, o.description, o.contactPerson, await encryptField(o.contactPhone),
      addressId, o.serviceCities, o.website, o.documentUrl],
   );
 }
@@ -412,7 +416,7 @@ export async function accountForOrg(db: Db, orgId: string): Promise<AccountInfo 
     [orgId],
   );
   const r = rows[0];
-  return r ? { id: r.id, name: r.name, email: r.email, phone: r.phone, createdAt: r.created_at.toISOString() } : null;
+  return r ? { id: r.id, name: r.name, email: r.email, phone: await decryptField(r.phone), createdAt: r.created_at.toISOString() } : null;
 }
 
 // ── Verification log ──────────────────────────────────────────────────────

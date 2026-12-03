@@ -2,7 +2,8 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
-import { withConfig, withDb } from './middleware/context';
+import { AppError } from './lib/errors';
+import { requireHttps, withConfig, withDb } from './middleware/context';
 import { notFound, onError } from './middleware/errorHandler';
 import { addressRoutes } from './routes/addresses';
 import { adminRoutes } from './routes/admin';
@@ -20,10 +21,26 @@ import { usersRoutes } from './routes/users';
 import { runScheduled } from './scheduled';
 import type { AppEnv } from './types';
 
-const app = new Hono<AppEnv>();
+export const app = new Hono<AppEnv>();
 
 app.use('*', withConfig);
-app.use('*', secureHeaders());
+/**
+ * The API only ever returns JSON or CSV, so its CSP denies everything; the
+ * frontend's own CSP lives in frontend/public/_headers (SECURITY.md).
+ */
+app.use(
+  '*',
+  secureHeaders({
+    contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"], baseUri: ["'none'"], formAction: ["'none'"] },
+    strictTransportSecurity: 'max-age=63072000; includeSubDomains',
+    xFrameOptions: 'DENY',
+    xContentTypeOptions: 'nosniff',
+    referrerPolicy: 'no-referrer',
+    permissionsPolicy: { camera: [], microphone: [], geolocation: [], payment: [], usb: [] },
+  }),
+);
+// HTTPS only outside local development (403 HTTPS_REQUIRED).
+app.use('*', requireHttps);
 app.use(
   '*',
   cors({
@@ -35,8 +52,16 @@ app.use(
     maxAge: 600,
   }),
 );
-// Phase 1 accepts only small JSON bodies; this also caps work per request.
-app.use('*', bodyLimit({ maxSize: 32 * 1024 }));
+// Every body is small JSON; this also caps work per request.
+app.use(
+  '*',
+  bodyLimit({
+    maxSize: 32 * 1024,
+    onError: () => {
+      throw new AppError(413, 'PAYLOAD_TOO_LARGE', 'The request is too large.');
+    },
+  }),
+);
 app.use('*', withDb);
 
 app.route('/health', healthRoutes);

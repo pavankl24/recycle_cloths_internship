@@ -1,3 +1,4 @@
+import { decryptField, encryptField } from '../lib/fieldCrypto';
 import type { Role } from '../types';
 import type { Db } from './client';
 
@@ -9,7 +10,7 @@ import type { Db } from './client';
  */
 
 export type OrgType = 'ngo' | 'orphanage' | 'individual';
-export type UserStatus = 'active' | 'suspended';
+export type UserStatus = 'active' | 'suspended' | 'deleted';
 
 export interface PublicUser {
   id: string;
@@ -20,6 +21,8 @@ export interface PublicUser {
   status: UserStatus;
   /** True once the current phone number was confirmed with an OTP. */
   phoneVerified: boolean;
+  /** Shared demo login: password change and account deletion are disabled. */
+  demoAccount: boolean;
   createdAt: string;
   organization: {
     id: string;
@@ -39,6 +42,8 @@ export interface UserCredentials {
   status: UserStatus;
   password_hash: string;
   salt: string;
+  token_version: number;
+  demo_account: boolean;
 }
 
 interface PublicUserRow {
@@ -49,6 +54,7 @@ interface PublicUserRow {
   phone: string | null;
   status: UserStatus;
   phone_verified: boolean;
+  demo_account: boolean;
   created_at: Date;
   org_id: string | null;
   org_type: OrgType | null;
@@ -62,7 +68,7 @@ interface PublicUserRow {
 }
 
 const PUBLIC_USER_SELECT = `
-  SELECT u.id, u.role, u.name, u.email, u.phone, u.status, u.created_at,
+  SELECT u.id, u.role, u.name, u.email, u.phone, u.status, u.created_at, u.demo_account,
          (u.phone_verified_at IS NOT NULL AND u.phone IS NOT NULL) AS phone_verified,
          o.id AS org_id, o.type AS org_type, o.name AS org_name,
          o.registration_no AS org_registration_no, o.city AS org_city,
@@ -72,15 +78,16 @@ const PUBLIC_USER_SELECT = `
     LEFT JOIN organizations o ON o.user_id = u.id
     LEFT JOIN donor_profiles dp ON dp.user_id = u.id`;
 
-function toPublicUser(r: PublicUserRow): PublicUser {
+async function toPublicUser(r: PublicUserRow): Promise<PublicUser> {
   return {
     id: r.id,
     role: r.role,
     name: r.name,
     email: r.email,
-    phone: r.phone,
+    phone: await decryptField(r.phone),
     status: r.status,
     phoneVerified: r.phone_verified,
+    demoAccount: r.demo_account,
     createdAt: r.created_at.toISOString(),
     organization: r.org_id
       ? {
@@ -99,12 +106,12 @@ function toPublicUser(r: PublicUserRow): PublicUser {
 
 export async function findPublicUserById(db: Db, id: string): Promise<PublicUser | null> {
   const rows = await db.query<PublicUserRow>(`${PUBLIC_USER_SELECT} WHERE u.id = $1`, [id]);
-  return rows[0] ? toPublicUser(rows[0]) : null;
+  return rows[0] ? await toPublicUser(rows[0]) : null;
 }
 
 export async function findCredentialsByEmail(db: Db, email: string): Promise<UserCredentials | null> {
   const rows = await db.query<UserCredentials>(
-    'SELECT id, role, status, password_hash, salt FROM users WHERE email = $1',
+    'SELECT id, role, status, password_hash, salt, token_version, demo_account FROM users WHERE email = $1',
     [email],
   );
   return rows[0] ?? null;
@@ -112,7 +119,7 @@ export async function findCredentialsByEmail(db: Db, email: string): Promise<Use
 
 export async function findCredentialsById(db: Db, id: string): Promise<UserCredentials | null> {
   const rows = await db.query<UserCredentials>(
-    'SELECT id, role, status, password_hash, salt FROM users WHERE id = $1',
+    'SELECT id, role, status, password_hash, salt, token_version, demo_account FROM users WHERE id = $1',
     [id],
   );
   return rows[0] ?? null;
@@ -125,7 +132,7 @@ export async function insertUser(
   const rows = await db.query<{ id: string }>(
     `INSERT INTO users (role, name, email, phone, password_hash, salt)
      VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-    [u.role, u.name, u.email, u.phone, u.passwordHash, u.salt],
+    [u.role, u.name, u.email, await encryptField(u.phone), u.passwordHash, u.salt],
   );
   return rows[0]!.id;
 }
@@ -159,9 +166,13 @@ export async function updateUser(
   };
   if (patch.name !== undefined) add('name', patch.name);
   if (patch.phone !== undefined) {
-    add('phone', patch.phone);
-    // A different number must be verified again (RHS sees the old row values).
-    sets.push(`phone_verified_at = CASE WHEN phone IS DISTINCT FROM $${params.length} THEN NULL ELSE phone_verified_at END`);
+    // Ciphertext differs every time, so compare the decrypted value: only a
+    // DIFFERENT number is stored and must be verified again.
+    const current = (await db.query<{ phone: string | null }>('SELECT phone FROM users WHERE id = $1', [id]))[0];
+    if ((await decryptField(current?.phone)) !== patch.phone) {
+      add('phone', await encryptField(patch.phone));
+      sets.push('phone_verified_at = NULL');
+    }
   }
   if (patch.passwordHash !== undefined && patch.salt !== undefined) {
     add('password_hash', patch.passwordHash);

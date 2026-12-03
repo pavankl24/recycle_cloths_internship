@@ -21,12 +21,11 @@ export function createDb(connectionString: string): Db {
 
   const getClient = (): Promise<Client> => {
     if (client) return Promise.resolve(client);
-    connecting ??= (async () => {
-      const c = new Client({ connectionString, connectionTimeoutMillis: 5000 });
-      await c.connect();
-      client = c;
-      return c;
-    })();
+    connecting ??= connectWithRetry(connectionString).then((c) => (client = c));
+    // A failed attempt must not poison later calls on the same Db.
+    connecting.catch(() => {
+      connecting = null;
+    });
     return connecting;
   };
 
@@ -58,6 +57,39 @@ export function createDb(connectionString: string): Db {
     },
   };
   return db;
+}
+
+/**
+ * Neon scales the free compute to zero after 5 minutes idle; the first
+ * connection afterwards can fail or time out while it wakes up (usually a few
+ * hundred ms). Only the CONNECT step is retried, never a query, so nothing
+ * can run twice. Backoff: 250 ms, then 750 ms (3 attempts, ~10 s worst case
+ * with the 3 s connect timeout).
+ */
+const RETRY_DELAYS_MS = [250, 750];
+
+export function isTransientConnectError(err: unknown): boolean {
+  const code = pgErrorCode(err);
+  // 57P01-03: admin shutdown / crash shutdown / cannot connect now; 53300: too many connections;
+  // 08xxx: connection exceptions. Plus socket-level errors and timeouts.
+  if (code && (/^08/.test(code) || ['57P01', '57P02', '57P03', '53300', 'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EPIPE'].includes(code))) return true;
+  const msg = err instanceof Error ? err.message.toLowerCase() : '';
+  return /timeout|timed out|terminated|econnreset|econnrefused|connection (refused|closed|ended)|socket|starting up|compute/.test(msg);
+}
+
+export async function connectWithRetry(connectionString: string, delays = RETRY_DELAYS_MS): Promise<Client> {
+  for (let attempt = 0; ; attempt++) {
+    const c = new Client({ connectionString, connectionTimeoutMillis: 3000 });
+    try {
+      await c.connect();
+      return c;
+    } catch (err) {
+      await c.end().catch(() => undefined);
+      const delay = delays[attempt];
+      if (delay === undefined || !isTransientConnectError(err)) throw err;
+      await new Promise((r) => setTimeout(r, delay));
+    }
+  }
 }
 
 /** Postgres error code helper (e.g. '23505' = unique_violation). */

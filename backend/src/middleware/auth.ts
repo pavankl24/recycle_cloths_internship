@@ -1,14 +1,23 @@
 import { createMiddleware } from 'hono/factory';
 import { verify } from 'hono/jwt';
-import { errors } from '../lib/errors';
+import { AppError, errors } from '../lib/errors';
 import type { AppEnv, AuthClaims, Role } from '../types';
 
 const ROLES: readonly Role[] = ['donor', 'ngo', 'admin'];
 
-/** Requires a valid "Authorization: Bearer <jwt>" header; sets c.var.auth. */
+/**
+ * Requires a valid "Authorization: Bearer <access token>" header; sets c.var.auth.
+ *
+ * Besides the signature and expiry, every request re-checks the account with
+ * one indexed primary-key lookup, so that
+ *   - a password change / logout-everywhere (token_version bump),
+ *   - a deleted account, or a role change
+ * take effect immediately instead of when the token expires, and
+ *   - a suspended account is refused everywhere (403 ACCOUNT_SUSPENDED).
+ */
 export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
   const header = c.req.header('Authorization') ?? '';
-  const match = /^Bearer\s+(.+)$/i.exec(header);
+  const match = /^Bearer\s+(\S+)$/i.exec(header);
   if (!match) throw errors.unauthorized();
 
   let payload: Record<string, unknown>;
@@ -20,11 +29,25 @@ export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
     throw errors.unauthorized('Your session is invalid. Please log in again.');
   }
 
-  const { sub, role, exp, iat } = payload;
-  if (typeof sub !== 'string' || !ROLES.includes(role as Role) || typeof exp !== 'number') {
+  const { sub, role, exp, iat, tv } = payload;
+  if (typeof sub !== 'string' || !ROLES.includes(role as Role) || typeof exp !== 'number' || typeof tv !== 'number') {
     throw errors.unauthorized('Your session is invalid. Please log in again.');
   }
-  c.set('auth', { sub, role: role as Role, exp, iat: typeof iat === 'number' ? iat : 0 } satisfies AuthClaims);
+
+  const account = (
+    await c.var.db.query<{ role: Role; status: string; token_version: number }>(
+      'SELECT role, status, token_version FROM users WHERE id = $1',
+      [sub],
+    )
+  )[0];
+  if (!account || account.status === 'deleted' || account.token_version !== tv || account.role !== role) {
+    throw new AppError(401, 'SESSION_REVOKED', 'Your session has ended. Please log in again.');
+  }
+  if (account.status !== 'active') {
+    throw new AppError(403, 'ACCOUNT_SUSPENDED', 'This account is suspended. Please contact support.');
+  }
+
+  c.set('auth', { sub, role: role as Role, tv, exp, iat: typeof iat === 'number' ? iat : 0 } satisfies AuthClaims);
   await next();
 });
 

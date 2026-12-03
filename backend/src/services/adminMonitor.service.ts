@@ -3,6 +3,7 @@ import * as donationsRepo from '../db/donations.repo';
 import * as pickups from '../db/pickups.repo';
 import { audit } from '../lib/audit';
 import { errors } from '../lib/errors';
+import { decryptField } from '../lib/fieldCrypto';
 import { likePattern } from '../lib/validate';
 import { notifyEvent, notifyUser } from '../notifications/notifier';
 import type { AdminDonationsQuery, AdminDonorsQuery } from '../schemas/admin';
@@ -111,10 +112,13 @@ export async function donationDetail(db: Db, id: string) {
       WHERE di.donation_id = $1 ORDER BY p.name NULLS FIRST, c.name`,
     [id],
   ));
-  const address = (await db.query(
+  const addressRow = (await db.query<{ line1: string; landmark: string | null; city: string; pincode: string }>(
     `SELECT a.line1, a.landmark, a.city, a.pincode FROM donations d JOIN addresses a ON a.id = d.pickup_address_id WHERE d.id = $1`,
     [id],
-  ))[0] ?? null;
+  ))[0];
+  const address = addressRow
+    ? { ...addressRow, line1: await decryptField(addressRow.line1), landmark: await decryptField(addressRow.landmark) }
+    : null;
   const requests = await db.query(
     `SELECT cr.id, o.name AS "orgName", cr.status, cr.rejection_reason AS "rejectionReason", cr.response_note AS "note", cr.created_at AS "createdAt", cr.responded_at AS "respondedAt"
        FROM collection_requests cr JOIN organizations o ON o.id = cr.org_id WHERE cr.donation_id = $1 ORDER BY cr.created_at`,
@@ -126,7 +130,7 @@ export async function donationDetail(db: Db, id: string) {
   return {
     donation: {
       ...toAdminDonation(row),
-      donor: { id: row.donor_id, name: row.donor_name, email: row.donor_email, phone: row.donor_phone },
+      donor: { id: row.donor_id, name: row.donor_name, email: row.donor_email, phone: await decryptField(row.donor_phone) },
       preferredNote: row.preferred_note,
       statusReason: row.status_reason,
       items,
@@ -180,12 +184,13 @@ export async function listDonors(db: Db, q: AdminDonorsQuery) {
       LIMIT $${params.length - 1} OFFSET $${params.length}`,
     params,
   );
+  const phones = await Promise.all(rows.map((r) => decryptField(r.phone)));
   return toPage(
-    rows.map((r) => ({
+    rows.map((r, i) => ({
       id: r.id,
       name: r.name,
       email: r.email,
-      phone: r.phone,
+      phone: phones[i] ?? null,
       status: r.status,
       createdAt: r.created_at.toISOString(),
       city: r.city,

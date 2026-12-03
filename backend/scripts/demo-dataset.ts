@@ -17,8 +17,9 @@
  */
 import type pg from 'pg';
 import { randomBytes } from 'node:crypto';
+import { encryptField } from '../src/lib/fieldCrypto';
 import { hashPassword } from '../src/lib/password';
-import { connect } from './env';
+import { connect, initFieldCrypto } from './env';
 
 const DOMAIN = 'demo-dataset.example';
 const H = 3_600_000;
@@ -134,7 +135,7 @@ export async function generateDemoDataset(db: pg.Client, opts: { donations?: num
       const addressId = (
         await db.query<{ id: string }>(
           `INSERT INTO addresses (user_id, line1, city, pincode, is_default, created_at) VALUES ($1, $2, $3, $4, true, $5) RETURNING id`,
-          [id, `${1 + Math.floor(R() * 200)}, ${pick(STREETS)}`, c.city, pin, at(created)],
+          [id, await encryptField(`${1 + Math.floor(R() * 200)}, ${pick(STREETS)}`), c.city, pin, at(created)],
         )
       ).rows[0]!.id;
       await db.query('INSERT INTO donor_profiles (user_id, default_address_id) VALUES ($1, $2)', [id, addressId]);
@@ -384,6 +385,7 @@ export async function wipeDemoDataset(db: pg.Client, opts: { quiet?: boolean } =
 
 if (process.argv[1]?.replace(/\\/g, '/').endsWith('scripts/demo-dataset.ts')) {
   const db = await connect();
+  await initFieldCrypto();
   try {
     if (process.argv[2] === 'wipe') await wipeDemoDataset(db);
     else await generateDemoDataset(db);

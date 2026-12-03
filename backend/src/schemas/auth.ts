@@ -50,5 +50,10 @@ export const loginSchema = z.object({
   password: z.string({ error: 'Password is required.' }).min(1, 'Password is required.').max(128),
 });
 
+/** POST /auth/refresh and /auth/logout. */
+export const refreshSchema = z.object({
+  refreshToken: z.string({ error: 'refreshToken is required.' }).min(20).max(200),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
