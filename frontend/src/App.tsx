@@ -3,39 +3,43 @@ import { Route, Routes, useLocation } from 'react-router';
 import { GuestOnly, HomeRedirect, ProtectedRoute } from './auth/ProtectedRoute';
 import { AppShell } from './components/layout/AppShell';
 import { PublicLayout } from './components/layout/PublicLayout';
-import { AddressBook } from './pages/donor/AddressBook';
-import { DonateWizard } from './pages/donor/donate/DonateWizard';
-import { DonationDetail } from './pages/donor/DonationDetail';
-import { DonorHome } from './pages/donor/DonorHome';
-import { DonorProfile } from './pages/donor/DonorProfile';
-import { MyDonations } from './pages/donor/MyDonations';
-import { NgoHome } from './pages/ngo/NgoHome';
-import { Onboarding } from './pages/ngo/Onboarding';
-import { Pickups } from './pages/ngo/Pickups';
-import { RequestDetail } from './pages/ngo/RequestDetail';
-import { RequestsInbox } from './pages/ngo/RequestsInbox';
-import { VerificationStatus } from './pages/ngo/VerificationStatus';
-import { Directory } from './pages/public/Directory';
 import { Landing } from './pages/public/Landing';
-import { Login } from './pages/public/Login';
-import { NotFound } from './pages/public/NotFound';
-import { OrganizationDetail } from './pages/public/OrganizationDetail';
-import { Register } from './pages/public/Register';
-import { AccountPage } from './pages/shared/AccountPage';
-import { HistoryPage } from './pages/shared/HistoryPage';
-import { MyComplaints } from './pages/shared/MyComplaints';
-import { NotificationsPage } from './pages/shared/NotificationsPage';
-import { Welcome } from './pages/shared/Welcome';
 import { PageSkeleton } from './components/ui';
 import type { Role } from './types';
 
-// Admin pages (dashboard charts included) load only when an admin opens them.
+/*
+ * Route-level code splitting: the landing page ships in the main bundle (it is
+ * what most first visits load); every other page is its own chunk, fetched
+ * when it is first opened. Admin pages (with the charts) never reach donors.
+ */
+const AddressBook = lazy(() => import('./pages/donor/AddressBook').then((m) => ({ default: m.AddressBook })));
+const DonateWizard = lazy(() => import('./pages/donor/donate/DonateWizard').then((m) => ({ default: m.DonateWizard })));
+const DonationDetail = lazy(() => import('./pages/donor/DonationDetail').then((m) => ({ default: m.DonationDetail })));
+const DonorHome = lazy(() => import('./pages/donor/DonorHome').then((m) => ({ default: m.DonorHome })));
+const DonorProfile = lazy(() => import('./pages/donor/DonorProfile').then((m) => ({ default: m.DonorProfile })));
+const MyDonations = lazy(() => import('./pages/donor/MyDonations').then((m) => ({ default: m.MyDonations })));
+const NgoHome = lazy(() => import('./pages/ngo/NgoHome').then((m) => ({ default: m.NgoHome })));
+const Onboarding = lazy(() => import('./pages/ngo/Onboarding').then((m) => ({ default: m.Onboarding })));
+const Pickups = lazy(() => import('./pages/ngo/Pickups').then((m) => ({ default: m.Pickups })));
+const RequestDetail = lazy(() => import('./pages/ngo/RequestDetail').then((m) => ({ default: m.RequestDetail })));
+const RequestsInbox = lazy(() => import('./pages/ngo/RequestsInbox').then((m) => ({ default: m.RequestsInbox })));
+const VerificationStatus = lazy(() => import('./pages/ngo/VerificationStatus').then((m) => ({ default: m.VerificationStatus })));
+const Directory = lazy(() => import('./pages/public/Directory').then((m) => ({ default: m.Directory })));
+const Login = lazy(() => import('./pages/public/Login').then((m) => ({ default: m.Login })));
+const NotFound = lazy(() => import('./pages/public/NotFound').then((m) => ({ default: m.NotFound })));
+const OrganizationDetail = lazy(() => import('./pages/public/OrganizationDetail').then((m) => ({ default: m.OrganizationDetail })));
+const Register = lazy(() => import('./pages/public/Register').then((m) => ({ default: m.Register })));
+const AccountPage = lazy(() => import('./pages/shared/AccountPage').then((m) => ({ default: m.AccountPage })));
+const HistoryPage = lazy(() => import('./pages/shared/HistoryPage').then((m) => ({ default: m.HistoryPage })));
+const MyComplaints = lazy(() => import('./pages/shared/MyComplaints').then((m) => ({ default: m.MyComplaints })));
+const NotificationsPage = lazy(() => import('./pages/shared/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
+const Welcome = lazy(() => import('./pages/shared/Welcome').then((m) => ({ default: m.Welcome })));
 const Dashboard = lazy(() => import('./pages/admin/Dashboard').then((m) => ({ default: m.Dashboard })));
 const Donations = lazy(() => import('./pages/admin/Donations').then((m) => ({ default: m.Donations })));
 const Complaints = lazy(() => import('./pages/admin/Complaints').then((m) => ({ default: m.Complaints })));
 const Categories = lazy(() => import('./pages/admin/Categories').then((m) => ({ default: m.Categories })));
 const VerificationQueue = lazy(() => import('./pages/admin/VerificationQueue').then((m) => ({ default: m.VerificationQueue })));
-const admin = (el: ReactNode) => <ProtectedRoute roles={['admin']}><Suspense fallback={<PageSkeleton />}>{el}</Suspense></ProtectedRoute>;
+const admin = (el: ReactNode) => <ProtectedRoute roles={['admin']}>{el}</ProtectedRoute>;
 
 const only = (roles: Role[], el: ReactNode) => <ProtectedRoute roles={roles}>{el}</ProtectedRoute>;
 
@@ -52,6 +56,7 @@ export function App() {
   return (
     <>
     <ScrollToTop />
+    <Suspense fallback={<PageSkeleton />}>
     <Routes>
       {/* Public site */}
       <Route element={<PublicLayout />}>
@@ -98,6 +103,7 @@ export function App() {
         <Route path="dashboard/:role" element={<HomeRedirect />} />
       </Route>
     </Routes>
+    </Suspense>
     </>
   );
 }
