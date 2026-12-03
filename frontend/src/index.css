@@ -6,6 +6,9 @@
  * saffron accents. Text colours are chosen to pass WCAG AA on every surface.
  */
 @theme {
+  /* Page width: one value for every layout (header, main, footer, sections). */
+  --container-page: 90rem;
+
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
   --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
 
@@ -151,5 +154,24 @@
       radial-gradient(circle at 12% 18%, rgb(241 180 67 / 0.14) 0, transparent 38%),
       radial-gradient(circle at 88% 8%, rgb(45 124 97 / 0.12) 0, transparent 42%),
       radial-gradient(circle at 70% 92%, rgb(208 104 63 / 0.10) 0, transparent 40%);
+  }
+}
+
+/* Print (admin "Print report"): clean A4 pages, no app chrome. */
+@page {
+  size: A4;
+  margin: 14mm;
+}
+@media print {
+  body {
+    background: #fff !important;
+    font-size: 11pt;
+  }
+  .shadow-soft,
+  .shadow-lift {
+    box-shadow: none !important;
+  }
+  a[href]::after {
+    content: none;
   }
 }

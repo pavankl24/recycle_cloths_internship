@@ -2,11 +2,14 @@ import { createMiddleware } from 'hono/factory';
 import { loadConfig } from '../config';
 import { createDb } from '../db/client';
 import { AppError } from '../lib/errors';
+import { configureNotifier } from '../notifications/notifier';
 import type { AppEnv } from '../types';
 
 /** Loads validated config into c.var.config. */
 export const withConfig = createMiddleware<AppEnv>(async (c, next) => {
-  c.set('config', loadConfig(c.env));
+  const config = loadConfig(c.env);
+  c.set('config', config);
+  configureNotifier({ email: config.emailNotifications });
   await next();
 });
 

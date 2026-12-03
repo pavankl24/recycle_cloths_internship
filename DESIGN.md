@@ -136,6 +136,9 @@ Donation-specific pieces live in `components/donations/shared.tsx`:
 - **`RequestStatusBadge`:** the same colours for the NGO's view of a request.
 - **`ItemList`:** quantity pill, category path, condition and notes.
 - **`DonationTimeline`:** maps `status_history` onto `Timeline`, showing "You", the organization's name or "Automatic" as the actor.
+- **`SchedulePanel`:** propose a pickup time (date + 2-hour window chips), accept or decline the other side's proposal, reschedule with a reason, and "Add to calendar" (.ics).
+- **`ImpactCard` / `RatingCard`:** the donor's outcome after distribution, and a 1–5 star rating (real radio buttons).
+- **`ReportProblem`:** "Report a problem" dialog (type + description).
 - **`ReasonDialog`:** a modal with a reason or note field (required or optional) that stays open when the request fails.
 
 The layout components live in `components/layout`:
@@ -145,6 +148,12 @@ The layout components live in `components/layout`:
   `desktopOnly`) move into the user menu on phones.
 - **`PublicLayout`:** sticky header and forest-green footer.
 - **`Popover`**, **`NotificationBell`**, **`UserMenu`**.
+
+## Charts (`frontend/src/components/charts.tsx`)
+
+Hand-built, no library: `ColumnChart` (SVG time series), `HBarChart`, `Funnel`, and `ChartCard`, which wraps each chart in a `<figure>` with a caption and a "Show the data" table (the text alternative). Bars use forest-600, terracotta-500 or saffron-400 on cream-200 tracks. Every mark has a tooltip.
+
+**Print:** `print:hidden` hides the app chrome, and `@page { size: A4 }` plus `break-inside-avoid` on cards gives a clean A4 report from the dashboard's "Print report" button.
 
 ## Illustrations
 

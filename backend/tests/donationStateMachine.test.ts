@@ -20,6 +20,8 @@ import {
   type DonationStatus,
 } from '../src/services/donationStateMachine';
 import * as donorService from '../src/services/donations.service';
+import * as slots from '../src/services/slots.service';
+import { tomorrowSlot } from './fixtures';
 
 const envPath = fileURLToPath(new URL('../.env', import.meta.url));
 if (existsSync(envPath)) process.loadEnvFile(envPath);
@@ -150,7 +152,14 @@ async function donationIn(status: DonationStatus): Promise<string> {
     return id;
   }
   await request(id);
-  if (status === 'ACCEPTED') await transitionDonation(db, id, 'ACCEPTED', f.ngo1.actor);
+  if (['ACCEPTED', 'SCHEDULED', 'COLLECTED', 'DISTRIBUTED'].includes(status)) await transitionDonation(db, id, 'ACCEPTED', f.ngo1.actor);
+  if (['SCHEDULED', 'COLLECTED', 'DISTRIBUTED'].includes(status)) {
+    const slotId = await slots.propose(db, f.donor.actor, id, tomorrowSlot());
+    await transitionDonation(db, id, 'SCHEDULED', f.ngo1.actor, { slotId });
+  }
+  if (['COLLECTED', 'DISTRIBUTED'].includes(status)) await transitionDonation(db, id, 'COLLECTED', f.ngo1.actor);
+  if (status === 'DISTRIBUTED') await transitionDonation(db, id, 'DISTRIBUTED', f.ngo1.actor);
+  if (status === 'DISPUTED') await transitionDonation(db, id, 'DISPUTED', f.donor.actor, { reason: 'Test dispute' });
   if (status === 'REJECTED') await transitionDonation(db, id, 'REJECTED', f.ngo1.actor, { reason: 'Not needed now' });
   if (status === 'EXPIRED') {
     await overdue(id);
@@ -281,7 +290,8 @@ describe('forbidden transitions', () => {
   );
 
   it('covers every pair that is not in the map', () => {
-    expect(forbidden.length).toBe(36 - 9);
+    // 10 statuses → 100 pairs; 24 are allowed (see the map).
+    expect(forbidden.length).toBe(100 - 24);
   });
 
   it.each(forbidden)('%s → %s is rejected with 409 and changes nothing', async (from, to) => {

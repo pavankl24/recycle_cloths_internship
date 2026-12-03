@@ -14,12 +14,19 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'DRAFT', label: 'Drafts' },
   { id: 'REQUESTED', label: 'Waiting' },
   { id: 'ACCEPTED', label: 'Accepted' },
+  { id: 'SCHEDULED', label: 'Scheduled' },
+  { id: 'COLLECTED', label: 'Collected' },
+  { id: 'DISTRIBUTED', label: 'Distributed' },
   { id: 'REJECTED', label: 'Declined' },
   { id: 'EXPIRED', label: 'No response' },
   { id: 'CANCELLED', label: 'Cancelled' },
 ];
 
 const EMPTY_COPY: Record<TabId, string> = {
+  SCHEDULED: 'Donations with an agreed pickup time appear here.',
+  COLLECTED: 'Donations an organization has picked up appear here.',
+  DISTRIBUTED: 'Donations that have reached people in need appear here.',
+  DISPUTED: 'Donations with a reported problem appear here.',
   all: 'List the clothes and household items you’d like to give, and choose a verified organization to collect them.',
   DRAFT: 'Donations you start but don’t send yet are kept here.',
   REQUESTED: 'Requests waiting for an organization’s answer appear here.',

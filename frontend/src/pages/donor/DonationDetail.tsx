@@ -2,10 +2,14 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { DonationStatusBadge, DonationTimeline, ItemList, ReasonDialog, itemCountLabel } from '../../components/donations/shared';
 import { ArrowLeftIcon, EditIcon, PinIcon, ShieldIcon, TrashIcon } from '../../components/icons';
+import { ImpactCard, RatingCard } from '../../components/donations/Outcome';
+import { ReportProblem } from '../../components/donations/ReportProblem';
+import { SchedulePanel } from '../../components/donations/SchedulePanel';
 import { PageHeader } from '../../components/PageHeader';
 import { Alert, Button, ButtonLink, Card, CardHeader, ConfirmDialog, PageSkeleton, useToast } from '../../components/ui';
 import { useFetch } from '../../hooks/useFetch';
 import { formatDate, formatDateTime, useDocumentTitle } from '../../hooks/useMisc';
+import { fmtSlot } from '../../lib/time';
 import { api, ApiError } from '../../lib/api';
 import { orgTypeLabel, type DonationDetail as Detail } from '../../types';
 
@@ -14,7 +18,7 @@ export function DonationDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
-  const { data, loading, error, setData } = useFetch<{ donation: Detail }>(`/donations/${id}`);
+  const { data, loading, error, setData, reload } = useFetch<{ donation: Detail }>(`/donations/${id}`);
   const [cancelling, setCancelling] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -57,16 +61,41 @@ export function DonationDetail() {
         <ArrowLeftIcon size={18} /> My donations
       </Link>
       <PageHeader
-        title={`${itemCountLabel(totalItems)} to donate`}
+        title={`${itemCountLabel(totalItems)} ${d.status === 'COLLECTED' || d.status === 'DISTRIBUTED' ? 'donated' : 'to donate'}`}
         description={`Started ${formatDate(d.createdAt)}`}
-        actions={<DonationStatusBadge status={d.status} className="self-start text-base" />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2 self-start">
+            <DonationStatusBadge status={d.status} className="text-base" />
+            {d.status !== 'DRAFT' && <ReportProblem donationId={d.id} onReported={reload} inProgress={['REQUESTED', 'ACCEPTED', 'SCHEDULED', 'COLLECTED'].includes(d.status)} />}
+          </div>
+        }
       />
 
       {/* What happens next */}
       <StatusBanner d={d} lastOrg={lastRequest?.organization.name} />
 
+      {d.status === 'DISTRIBUTED' && (
+        <div className="mb-5 grid gap-5 lg:grid-cols-2">
+          <ImpactCard d={d} />
+          <RatingCard d={d} onRated={setData} />
+        </div>
+      )}
+
       <div className="grid gap-5 xl:grid-cols-[1fr_22rem]">
         <div className="space-y-5">
+          {(d.status === 'ACCEPTED' || d.status === 'SCHEDULED') && (
+            <SchedulePanel
+              viewer="donor"
+              donationId={d.id}
+              status={d.status}
+              info={d}
+              counterpart={d.organization?.name ?? 'The organization'}
+              location={d.pickupAddress ? `${d.pickupAddress.line1}, ${d.pickupAddress.city} ${d.pickupAddress.pincode}` : undefined}
+              canPropose={d.actions.proposeSlot}
+              canReschedule={d.actions.reschedule}
+              onChanged={reload}
+            />
+          )}
           <Card>
             <CardHeader
               title="Items"
@@ -83,13 +112,13 @@ export function DonationDetail() {
 
           <Card>
             <CardHeader title="Timeline" description="Every change to this donation, oldest first." />
-            <DonationTimeline history={d.history} viewer="donor" requestOrgNames={d.requests.map((r) => r.organization.name)} />
+            <DonationTimeline history={d.history} viewer="donor" requestOrgNames={d.requests.map((r) => r.organization.name)} slots={d.slots} />
           </Card>
         </div>
 
         <div className="space-y-5">
           {d.organization && (
-            <Card tone={d.status === 'ACCEPTED' ? 'forest' : 'default'}>
+            <Card>
               <p className="text-sm font-semibold uppercase tracking-wide text-ink-500">
                 {d.status === 'REJECTED' || d.status === 'EXPIRED' ? 'Last sent to' : 'Organization'}
               </p>
@@ -199,7 +228,28 @@ function StatusBanner({ d, lastOrg }: { d: Detail; lastOrg?: string }) {
     case 'ACCEPTED':
       return (
         <Alert tone="success" className={base} title={`${lastOrg ?? 'The organization'} accepted your donation 🎉`}>
-          {d.requests.at(-1)?.note ? `Their note: “${d.requests.at(-1)!.note}”. ` : ''}They now have your address and phone number to arrange the pickup.
+          {d.requests.at(-1)?.note ? `Their note: “${d.requests.at(-1)!.note}”. ` : ''}They now have your address and phone number. Next, agree on a pickup time below.
+        </Alert>
+      );
+    case 'SCHEDULED':
+      return (
+        <Alert tone="success" className={base} title={`Pickup scheduled with ${lastOrg ?? 'the organization'}`}>
+          {d.scheduledStart && d.scheduledEnd ? `${fmtSlot(d.scheduledStart, d.scheduledEnd)} (India time). ` : ''}We’ll remind you a day before.
+        </Alert>
+      );
+    case 'COLLECTED':
+      return (
+        <Alert tone="success" className={base} title={`${lastOrg ?? 'The organization'} collected your donation`}>
+          {d.collectedAt ? `Collected ${formatDateTime(d.collectedAt)}. ` : ''}
+          {d.collectedNote ? `Their note: “${d.collectedNote}”. ` : ''}We’ll let you know when it reaches people in need.
+        </Alert>
+      );
+    case 'DISTRIBUTED':
+      return null;
+    case 'DISPUTED':
+      return (
+        <Alert tone="warning" className={base} title="A problem was reported">
+          Our team is reviewing this donation. Nothing more will happen with it until the review is done.
         </Alert>
       );
     case 'REJECTED':

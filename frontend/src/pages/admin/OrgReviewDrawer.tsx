@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { ReasonDialog } from '../../components/donations/shared';
 import { DocIcon, GlobeIcon, MailIcon, PhoneIcon } from '../../components/icons';
 import { Alert, Badge, Button, ConfirmDialog, Drawer, Modal, SkeletonCard, StatusBadge, Textarea, cx, useToast } from '../../components/ui';
 import { useFetch } from '../../hooks/useFetch';
@@ -18,6 +20,7 @@ export function OrgReviewDrawer({ orgId, onClose, onChanged }: { orgId: string |
   const { data, loading, error, setData } = useFetch<AdminOrgDetail>(orgId ? `/admin/organizations/${orgId}` : null);
   const [confirmApprove, setConfirmApprove] = useState(false);
   const [reasonFor, setReasonFor] = useState<'reject' | 'revoke' | null>(null);
+  const [suspending, setSuspending] = useState(false);
 
   const org = data?.organization;
 
@@ -106,6 +109,22 @@ export function OrgReviewDrawer({ orgId, onClose, onChanged }: { orgId: string |
               </Section>
             )}
 
+            <Section title="Suspension">
+              <p className="text-base text-ink-700">
+                {org.suspended
+                  ? 'Suspended: hidden from donors and blocked from new requests. Its active donations are flagged for review.'
+                  : 'Suspending hides the organization from donors, blocks new requests and flags its active donations for review.'}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant={org.suspended ? 'secondary' : 'danger'} onClick={() => setSuspending(true)}>
+                  {org.suspended ? 'Unsuspend…' : 'Suspend…'}
+                </Button>
+                <Link to={`/admin/donations?orgId=${org.id}`} className="inline-flex min-h-11 items-center font-semibold text-forest-700 underline underline-offset-4">
+                  See its donations
+                </Link>
+              </div>
+            </Section>
+
             <Section title="History">
               <Timeline history={data.history} firstSubmittedAt={org.createdAt} />
             </Section>
@@ -127,6 +146,27 @@ export function OrgReviewDrawer({ orgId, onClose, onChanged }: { orgId: string |
             <p className="mt-2">Make sure the Darpan ID and details look right.</p>
           </>
         }
+      />
+
+      <ReasonDialog
+        open={suspending}
+        onClose={() => setSuspending(false)}
+        onSubmit={async (reason) => {
+          try {
+            const res = await api<AdminOrgDetail>(`/admin/organizations/${orgId}/${org?.suspended ? 'unsuspend' : 'suspend'}`, { method: 'PATCH', body: { reason } });
+            setData(res);
+            onChanged();
+            toast.success(org?.suspended ? 'Organization is active again.' : 'Organization suspended. Its active donations are flagged for review.');
+          } catch (err) {
+            throw new Error(err instanceof ApiError ? (err.fieldErrors.reason ?? err.message) : 'Something went wrong.');
+          }
+        }}
+        title={org?.suspended ? `Unsuspend ${org?.name}?` : `Suspend ${org?.name}?`}
+        description={org?.suspended ? 'Donors will be able to find and choose them again.' : 'The organization is told why. Donors with active donations are told it’s under review.'}
+        label="Reason (at least 10 characters)"
+        required
+        confirmLabel={org?.suspended ? 'Unsuspend' : 'Suspend'}
+        tone={org?.suspended ? 'primary' : 'danger'}
       />
 
       <ReasonModal

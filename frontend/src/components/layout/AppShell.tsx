@@ -7,6 +7,7 @@ import {
   BoxIcon,
   BuildingIcon,
   ClipboardIcon,
+  ClockIcon,
   GiftIcon,
   HomeIcon,
   InboxIcon,
@@ -36,21 +37,27 @@ const NAV: Record<Role, NavItem[]> = {
     { to: '/donor/donate', label: 'Donate items', short: 'Donate', icon: GiftIcon },
     { to: '/donor/donations', label: 'My donations', short: 'Donations', icon: BoxIcon },
     { to: '/donor/addresses', label: 'My addresses', short: 'Addresses', icon: PinIcon, desktopOnly: true },
+    { to: '/donor/history', label: 'History', icon: ClipboardIcon, desktopOnly: true },
     { to: '/organizations', label: 'Find NGOs', icon: SearchIcon, desktopOnly: true },
     { to: '/donor/profile', label: 'Profile', icon: UserIcon },
   ],
   ngo: [
     { to: '/ngo', label: 'Home', icon: HomeIcon, end: true },
     { to: '/ngo/requests', label: 'Donation requests', short: 'Requests', icon: InboxIcon },
-    { to: '/ngo/onboarding', label: 'Organization profile', short: 'Profile', icon: BuildingIcon },
+    { to: '/ngo/pickups', label: 'Pickups', icon: ClockIcon },
+    { to: '/ngo/history', label: 'History', icon: ClipboardIcon, desktopOnly: true },
+    { to: '/ngo/onboarding', label: 'Organization profile', short: 'Profile', icon: BuildingIcon, desktopOnly: true },
     { to: '/ngo/status', label: 'Verification', icon: ShieldIcon, desktopOnly: true },
     { to: '/account', label: 'Account', icon: UserIcon },
   ],
   admin: [
-    { to: '/admin', label: 'Overview', icon: HomeIcon, end: true },
-    { to: '/admin/verifications', label: 'Verifications', icon: ClipboardIcon },
-    { to: '/organizations', label: 'Public directory', short: 'Directory', icon: SearchIcon },
-    { to: '/account', label: 'Account', icon: UserIcon },
+    { to: '/admin', label: 'Dashboard', icon: HomeIcon, end: true },
+    { to: '/admin/donations', label: 'Donations', icon: BoxIcon },
+    { to: '/admin/complaints', label: 'Complaints', icon: ShieldIcon },
+    { to: '/admin/verifications', label: 'Organizations', short: 'NGOs', icon: BuildingIcon },
+    { to: '/admin/categories', label: 'Categories', icon: ClipboardIcon, desktopOnly: true },
+    { to: '/organizations', label: 'Public directory', short: 'Directory', icon: SearchIcon, desktopOnly: true },
+    { to: '/account', label: 'Account', icon: UserIcon, desktopOnly: true },
   ],
 };
 
@@ -68,9 +75,9 @@ export function AppShell() {
       <a href="#main" className="sr-only z-50 rounded-xl bg-cream-50 p-3 focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
         Skip to content
       </a>
-      <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_1fr]">
+      <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_1fr] print:block">
         {/* Sidebar (desktop) */}
-        <aside className="sticky top-0 hidden h-dvh flex-col border-r border-cream-300/70 bg-cream-50/80 px-4 py-6 lg:flex">
+        <aside className="sticky top-0 hidden h-dvh print:hidden flex-col border-r border-cream-300/70 bg-cream-50/80 px-4 py-6 lg:flex">
           <Link to={homePath[user.role]} className="mb-8 rounded-xl px-2">
             <Logo />
           </Link>
@@ -103,8 +110,8 @@ export function AppShell() {
 
         <div className="flex min-h-dvh min-w-0 flex-col">
           {/* Top bar */}
-          <header className="sticky top-0 z-40 border-b border-cream-300/60 bg-cream-100/85 backdrop-blur-md">
-            <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
+          <header className="sticky top-0 z-40 print:hidden border-b border-cream-300/60 bg-cream-100/85 backdrop-blur-md">
+            <div className="mx-auto flex h-16 max-w-page items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
               <Link to={homePath[user.role]} className="rounded-xl lg:hidden">
                 <Logo compact />
               </Link>
@@ -118,7 +125,7 @@ export function AppShell() {
             </div>
           </header>
 
-          <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-32 pt-6 sm:px-6 sm:pt-8 lg:px-10 lg:pb-12">
+          <main id="main" className="mx-auto w-full max-w-page flex-1 px-4 pb-32 pt-6 sm:px-6 lg:px-10 sm:pt-8 lg:px-10 lg:pb-12 print:max-w-none print:p-0">
             <Outlet />
           </main>
         </div>
@@ -127,7 +134,7 @@ export function AppShell() {
       {/* Bottom tab bar (phones & tablets) */}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-cream-300/80 bg-cream-50/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-12px_rgb(28_38_33/0.15)] backdrop-blur-md lg:hidden"
+        className="print:hidden fixed inset-x-0 bottom-0 z-40 border-t border-cream-300/80 bg-cream-50/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-12px_rgb(28_38_33/0.15)] backdrop-blur-md lg:hidden"
       >
         <ul className="mx-auto grid max-w-xl grid-cols-4">
           {items.filter((item) => !item.desktopOnly).map((item) => (

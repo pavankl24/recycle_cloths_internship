@@ -43,7 +43,7 @@ export function Login() {
 
   return (
     <div className="paper">
-      <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-2">
+      <div className="mx-auto grid max-w-page items-center gap-10 px-4 py-10 sm:px-6 lg:px-10 sm:py-16 lg:grid-cols-2">
         <div className="mx-auto w-full max-w-md animate-slide-up">
           <h1 className="text-4xl font-semibold">Welcome back</h1>
           <p className="mt-2 text-lg text-ink-700">Log in to manage your donations and pickups.</p>

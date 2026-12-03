@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { useAuth } from '../../auth/AuthContext';
-import { LogoutIcon, PinIcon, SearchIcon, ShieldIcon, UserIcon } from '../icons';
+import { BuildingIcon, ClipboardIcon, LogoutIcon, PinIcon, SearchIcon, ShieldIcon, UserIcon } from '../icons';
 import { Popover } from './Popover';
 
 const roleLabel = { donor: 'Donor', ngo: 'Organization', admin: 'Admin' } as const;
@@ -8,10 +8,20 @@ const roleLabel = { donor: 'Donor', ngo: 'Organization', admin: 'Admin' } as con
 const EXTRA_LINKS = {
   donor: [
     { to: '/donor/addresses', label: 'My addresses', icon: PinIcon },
+    { to: '/donor/history', label: 'Donation history', icon: ClipboardIcon },
     { to: '/organizations', label: 'Find NGOs', icon: SearchIcon },
+    { to: '/complaints', label: 'My reports', icon: ShieldIcon },
   ],
-  ngo: [{ to: '/ngo/status', label: 'Verification', icon: ShieldIcon }],
-  admin: [],
+  ngo: [
+    { to: '/ngo/history', label: 'Donation history', icon: ClipboardIcon },
+    { to: '/ngo/onboarding', label: 'Organization profile', icon: BuildingIcon },
+    { to: '/ngo/status', label: 'Verification', icon: ShieldIcon },
+    { to: '/complaints', label: 'My reports', icon: ShieldIcon },
+  ],
+  admin: [
+    { to: '/admin/categories', label: 'Categories', icon: ClipboardIcon },
+    { to: '/organizations', label: 'Public directory', icon: SearchIcon },
+  ],
 };
 
 export const initials = (name: string) =>

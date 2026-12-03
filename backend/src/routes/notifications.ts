@@ -27,6 +27,12 @@ notificationRoutes.get('/', validate('query', listQuery), async (c) => {
   return c.json({ ...toPage(items, total, page, pageSize), unreadCount });
 });
 
+// Cheap badge poll (the frontend calls it every 30 s while the tab is visible).
+notificationRoutes.get('/unread-count', async (c) => {
+  c.header('Cache-Control', 'private, no-store');
+  return c.json({ unreadCount: await repo.unreadCount(c.var.db, c.var.auth.sub) });
+});
+
 // Registered before "/:id/read" so "read-all" is never treated as an id.
 notificationRoutes.patch('/read-all', async (c) => {
   const updated = await repo.markAllRead(c.var.db, c.var.auth.sub);

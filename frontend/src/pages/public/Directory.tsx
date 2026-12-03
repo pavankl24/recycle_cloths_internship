@@ -66,7 +66,7 @@ export function Directory() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto max-w-page px-4 py-10 sm:px-6 lg:px-10 sm:py-14">
       <header className="max-w-2xl">
         <h1 className="text-4xl font-semibold sm:text-5xl">Find a verified organization</h1>
         <p className="mt-3 text-lg text-ink-700">
@@ -103,7 +103,7 @@ export function Directory() {
             </button>
           </Alert>
         ) : loading && !data ? (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {Array.from({ length: 6 }, (_, i) => (
               <SkeletonCard key={i} lines={4} />
             ))}
@@ -129,7 +129,7 @@ export function Directory() {
               )}
             </p>
             <div className={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                 {data.items.map((o) => (
                   <OrgCard key={o.id} org={o} />
                 ))}

@@ -1,9 +1,12 @@
+import * as notifier from '../notifications/notifier';
 import type { Db } from './client';
 
 export interface Notification {
   id: string;
   message: string;
   link: string | null;
+  type: string;
+  donationId: string | null;
   read: boolean;
   createdAt: string;
 }
@@ -12,6 +15,8 @@ interface Row {
   id: string;
   message: string;
   link: string | null;
+  type: string;
+  donation_id: string | null;
   read: boolean;
   created_at: Date;
 }
@@ -20,21 +25,25 @@ const toNotification = (r: Row): Notification => ({
   id: r.id,
   message: r.message,
   link: r.link,
+  type: r.type,
+  donationId: r.donation_id,
   read: r.read,
   createdAt: r.created_at.toISOString(),
 });
 
+/** Account-level notification; goes through the central notifier (all channels). */
 export async function create(db: Db, userId: string, message: string, link: string | null = null): Promise<void> {
-  await db.query('INSERT INTO notifications (user_id, message, link) VALUES ($1, $2, $3)', [userId, message, link]);
+  await notifier.notifyUser(db, userId, 'verification', message, link);
 }
 
 /** Sends the same notification to every admin (e.g. "new organization to review"). */
 export async function notifyAdmins(db: Db, message: string, link: string | null = null): Promise<void> {
-  await db.query(
-    `INSERT INTO notifications (user_id, message, link)
-     SELECT id, $1, $2 FROM users WHERE role = 'admin' AND status = 'active'`,
-    [message, link],
-  );
+  await notifier.notifyAdmins(db, 'verification', message, link);
+}
+
+/** Unread badge count (served by a partial index). */
+export async function unreadCount(db: Db, userId: string): Promise<number> {
+  return (await db.query<{ n: number }>('SELECT count(*)::int AS n FROM notifications WHERE user_id = $1 AND NOT read', [userId]))[0]!.n;
 }
 
 export async function list(
@@ -51,7 +60,7 @@ export async function list(
     [userId, unreadOnly],
   );
   const rows = await db.query<Row>(
-    `SELECT id, message, link, read, created_at FROM notifications
+    `SELECT id, message, link, type, donation_id, read, created_at FROM notifications
       WHERE user_id = $1 AND ($2::boolean IS FALSE OR NOT read)
       ORDER BY created_at DESC, id DESC LIMIT $3 OFFSET $4`,
     [userId, unreadOnly, pageSize, (page - 1) * pageSize],

@@ -15,6 +15,15 @@ What's built so far:
   a verified NGO from ranked suggestions and send a request. The NGO accepts or declines from its
   inbox. Every status change goes through **one state machine** that writes `status_history` and
   notifies the other party. Unanswered requests expire after 5 days through a Cron Trigger.
+- **Phase 4:** pickup scheduling and outcome. Either side proposes a pickup time; the other side
+  confirms it, or asks to reschedule (up to 3 times). The NGO marks the donation collected and then
+  distributed, and the donor rates it. There's a central notification module with in-app alerts
+  (plus an email stub behind a flag), hourly jobs for reminders and missed pickups, and full history
+  pages with CSV export.
+- **Phase 5:** admin tools. A KPI dashboard (charts, trends, print and CSV reports), a donations
+  monitor, complaints that put a donation on hold as `DISPUTED` until an admin resolves them,
+  organization suspension, category management, an audit log of every admin write, and an optional
+  demo dataset.
 
 Everything runs on free tiers (Cloudflare Workers + Pages, Neon Postgres, Hyperdrive).
 
@@ -34,7 +43,9 @@ Everything runs on free tiers (Cloudflare Workers + Pages, Neon Postgres, Hyperd
 - [Assumptions](#assumptions)
 - [Assumptions (Phase 2)](#assumptions-phase-2)
 - [Assumptions (Phase 3)](#assumptions-phase-3)
-- [Phase 4 and later](#phase-4-and-later)
+- [Assumptions (Phase 4)](#assumptions-phase-4)
+- [Assumptions (Phase 5)](#assumptions-phase-5)
+- [Phase 6 and later](#phase-6-and-later)
 - Design system → [DESIGN.md](DESIGN.md)
 
 ---
@@ -64,7 +75,8 @@ Everything runs on free tiers (Cloudflare Workers + Pages, Neon Postgres, Hyperd
 │   ├── tests/              # vitest: donation state machine against a real Postgres
 │   └── src/
 │       ├── index.ts        # app assembly: middleware order + route mounting
-│       ├── scheduled.ts    # Cron Trigger: expires unanswered donation requests
+│       ├── scheduled.ts    # hourly Cron Trigger: reminders, missed pickups, expiry, rating nudges
+│       ├── notifications/  # notifyEvent + templates; in-app channel, email stub
 │       ├── config.ts       # env → validated, typed config
 │       ├── types.ts        # bindings, auth claims, Hono context types
 │       ├── db/             # pg client + repositories (users, addresses, organizations, notifications, stats)
@@ -181,6 +193,7 @@ Run from the repository root:
 | `npm run db:seed`     | Creates the admin, item categories and (with `DEMO_PASSWORD`) demo NGOs and donors |
 | `npm run db:setup`    | Migrate, then seed                                             |
 | `npm run typecheck`   | Type-checks backend (worker, scripts, tests) and frontend      |
+| `npm run db:demo`     | Loads the optional demo dataset (~300 donations over 12 weeks across 10 cities). `npm run db:demo -- wipe` removes it again |
 | `npm test`            | Runs the backend vitest suite (state machine) against the local database in `backend/.env`. Run `npm run db:setup` first; tests create and delete their own users |
 | `npm run build`       | Production build of the frontend into `frontend/dist`          |
 
@@ -250,19 +263,24 @@ donate wizard.
 **Donation state machine** (`backend/src/services/donationStateMachine.ts`)
 
 ```
-            donor                 target NGO
-  DRAFT ───────────► REQUESTED ─────────────► ACCEPTED
-    │                 │  │  │                    │
-    │ donor           │  │  │ target NGO         │ donor (reason required)
-    ▼                 │  │  ▼                    ▼
- CANCELLED ◄──────────┘  │ REJECTED ──┐       CANCELLED
-          donor          │            │ donor picks a NEW NGO
-                         │ system     ├────────────► REQUESTED
-                         ▼            │
-                      EXPIRED ────────┘
+DRAFT ─donor─► REQUESTED ─NGO─► ACCEPTED ─other party accepts a slot─► SCHEDULED ─NGO─► COLLECTED ─NGO─► DISTRIBUTED
+  │              │  │  │           │  │                                  │  │
+  │ donor        │  │  │ NGO       │  │ donor (reason)                    │  │ donor (reason)
+  ▼              │  │  ▼           │  ▼                                  │  ▼
+CANCELLED ◄donor─┘  │ REJECTED ◄───┘ CANCELLED     NGO backs out (reason)│ CANCELLED
+                    │    ▲   └──────────────── REJECTED ◄────────────────┘
+          system    │    │ donor picks a NEW NGO
+                    ▼    └──────────► REQUESTED
+                 EXPIRED ────────────► REQUESTED
+
+REQUESTED / ACCEPTED / SCHEDULED / COLLECTED ─complaint (donor or NGO)─► DISPUTED
+DISPUTED ─admin─► the previous status (restore) or CANCELLED
 ```
 
-`transitionDonation(db, donationId, toStatus, actor, { reason, orgId })` is the only code that
+ACCEPTED and SCHEDULED never expire. A pickup slot that passes without collection raises an alert
+instead (see the jobs below).
+
+`transitionDonation(db, donationId, toStatus, actor, { reason, orgId, slotId, beneficiariesHelped, restoreTo })` (and `transitionDonationTx` inside an existing transaction) is the only code that
 changes `donations.status`. In one transaction it:
 
 1. locks the row (`SELECT … FOR UPDATE`);
@@ -276,14 +294,88 @@ changes `donations.status`. In one transaction it:
 Two simultaneous accepts therefore queue on the lock, and the second one gets a 409. A partial unique
 index also allows only one active (pending or accepted) request per donation.
 
-**Expiry:** the NGO has `REQUEST_EXPIRY_DAYS` (default 5) to answer. `expireStaleRequests()` runs
-every 15 minutes from a Cron Trigger (`triggers.crons` in `wrangler.jsonc`), and also lazily whenever
-donations or requests are read, so it works locally without cron. To fire the cron by hand while
-`npm run dev` is running:
+**Scheduled jobs** (`backend/src/services/jobs.service.ts`, hourly Cron Trigger `0 * * * *`). Each job
+claims a donation with `UPDATE … WHERE <flag> IS NULL RETURNING` in the same transaction as its
+notifications, so running it twice never sends anything twice:
+
+- 24-hour pickup reminder to both parties (`reminder_sent_at`);
+- an alert to both when a scheduled slot has passed without being collected (`missed_alert_sent_at`);
+- request expiry: the NGO has `REQUEST_EXPIRY_DAYS` (default 5) to answer, and expiry also runs
+  lazily on reads, so it works locally without cron;
+- a "rate us" nudge to the donor 2 days after distribution, unless they already rated
+  (`rate_nudge_sent_at`).
+
+To fire the cron by hand while `npm run dev` is running:
 
 ```powershell
 curl.exe "http://127.0.0.1:8787/cdn-cgi/local/scheduled"
 ```
+
+### Phase 4 endpoints: scheduling, outcome, history, notifications
+
+Times are ISO 8601 with an offset (stored in UTC, shown in Asia/Kolkata). Slot rules, checked on the
+server: the slot starts at least 2 hours from now and within 14 days, lasts 1 to 4 hours, starts
+between 08:00 and 20:00 IST, and ends the same day.
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| POST | `/donations/:id/slots` | donor or its NGO | `{ slotStart, slotEnd, note? }` (`slot_start` / `slot_end` also accepted). Only while `ACCEPTED`. Replaces any pending proposal |
+| POST | `/donations/:id/slots/:slotId/accept` | the OTHER party | First agreement: `ACCEPTED → SCHEDULED`. A reschedule moves the slot, and the status stays `SCHEDULED` |
+| POST | `/donations/:id/slots/:slotId/decline` | the OTHER party | `{ reason }` |
+| POST | `/donations/:id/reschedule` | donor or its NGO | Same body as a slot plus `reason`. Only while `SCHEDULED`, at most 3 times; the old slot stays valid until the new one is accepted |
+| POST | `/ngo/donations/:id/collected` | its NGO | `{ note? }`: `SCHEDULED → COLLECTED` |
+| POST | `/ngo/donations/:id/distributed` | its NGO | `{ note?, beneficiaries_helped? }`: `COLLECTED → DISTRIBUTED` |
+| POST | `/ngo/donations/:id/cancel` | its NGO | `{ reason }`: backs out of an accepted or scheduled pickup, and the donor gets it back as `REJECTED` |
+| GET | `/ngo/pickups` | ngo | Scheduled pickups (overdue first, then by slot) and collected donations awaiting distribution |
+| POST | `/donations/:id/rating` | donor (owner) | `{ score 1–5, comment? }`, only after `DISTRIBUTED`, once (`409 ALREADY_RATED`) |
+| GET | `/donations/history`, `/ngo/history` | donor / ngo | `?status=A,B&from=&to=&category=&search=&sort=newest\|oldest\|updated\|pickup&page=`. Each row has status, item summary, organization or donor, dates and rating |
+| GET | `/donations/history/export.csv`, `/ngo/history/export.csv` | donor / ngo | The caller's own rows only, same filters |
+| GET | `/notifications/unread-count` | any | `{ unreadCount }`; the app polls it every 30 s while the tab is visible |
+
+Notifications (`backend/src/notifications/`): `notifyEvent(type, donation, { to, data })` renders one
+template per recipient role and hands it to every enabled channel. Each notification stores `type`,
+`donation_id` and a deep link. The in-app channel writes a `notifications` row; the **email channel is
+a stub** (it only logs) behind `EMAIL_NOTIFICATIONS=true`.
+
+### Phase 5 endpoints: admin, complaints, KPIs
+
+Every `/admin` route requires the admin role (donors and NGOs get 403), and every admin write is
+recorded in `admin_actions` in the same transaction.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| POST | `/complaints` (donor or its NGO) | `{ donationId, type: no_show\|item_mismatch\|behaviour\|other, description }`. One open complaint per donation per user. An in-progress donation becomes `DISPUTED` and its previous status is stored |
+| GET | `/complaints/mine` (donor or NGO) | My reports and their outcome |
+| GET | `/admin/complaints` | `?status=&type=&page=`, with per-status `counts`; open ones are listed oldest first |
+| GET | `/admin/complaints/:id` | Complaint, both parties' contact details, other complaints on the donation |
+| PATCH | `/admin/complaints/:id` | `{ action: start_review\|resolve\|dismiss, resolution_note, donation_outcome: restore\|cancel }`. A note is required to close. Closing restores the previous status or cancels the donation, and closes every open complaint on it |
+| GET | `/admin/donations` | `?status=&city=&org_id=&donor=&from=&to=&search=&flagged=true&page=`, with `totals` (donations, items, per status) |
+| GET | `/admin/donations/:id` | Full detail: items, parties, timeline, slots, complaints |
+| PATCH | `/admin/donations/:id/clear-flag` | Clears a review flag |
+| GET | `/admin/donors` | Donors with activity counts (`?search=&city=`) |
+| GET | `/admin/organizations` | Phase 2 list plus `activity` (requests, accepted, active, distributed, flagged, average rating) |
+| PATCH | `/admin/organizations/:id/suspend` \| `/unsuspend` | `{ reason }`. Suspension hides the NGO, blocks new requests and forward moves, flags its active donations and notifies the NGO and the affected donors |
+| GET / POST | `/admin/categories` | Tree with usage counts / `{ name, parentId?, description? }` |
+| PUT | `/admin/categories/:id` | Rename / describe |
+| PATCH | `/admin/categories/:id/active` | `{ active }`; deactivating a group hides its subcategories too |
+| PATCH | `/admin/categories/reorder` | `{ parentId, orderedIds }` |
+| DELETE | `/admin/categories/:id` | Only if unused (`409 CATEGORY_IN_USE`; deactivate instead) |
+| GET | `/admin/kpis` | `?from=&to=&city=` (default: the last 12 weeks). Current and previous period. Cached ~60 s with the Workers Cache API |
+| GET | `/admin/kpis/timeseries` | `?metric=created\|collected\|distributed\|items&interval=week\|month` |
+| GET | `/admin/kpis/breakdowns` | Items by category, donations by city, funnel with drop-off, top NGOs |
+| GET | `/admin/reports/donations.csv`, `organizations.csv`, `kpis.csv` | Streamed CSV with the same filters. Cells starting with `= + - @` are prefixed with `'` |
+
+**KPI definitions** (each is one SQL aggregate):
+
+- **Donations** are donations sent to an NGO at least once. Each event counts in the period of its
+  own timestamp: created, collected or distributed.
+- **Repeat donation rate** = donors with 2 or more donations / donors with at least 1, among
+  donations created in the period.
+- **Collection time** = first `REQUESTED` → `COLLECTED`, from `status_history` (mean and median).
+- **NGO response time** = each `REQUESTED → ACCEPTED/REJECTED` answer, timed from the request it
+  answers.
+- **Acceptance rate** = accepted / (accepted + rejected).
+- **Satisfaction** = mean rating and its 1–5 distribution.
 
 IDs in paths that aren't UUIDs, and resources that belong to someone else, both return **404**, so
 the API never confirms that another user's resource exists.
@@ -338,6 +430,16 @@ POST /auth/register
 | `NOT_OVERDUE`         | 409    | Expiring a request before its deadline (system only) |
 | `ORG_NOT_ACTIVE`      | 409    | A suspended or no-longer-verified NGO tries to accept |
 | `NO_ORGANIZATION`     | 409    | NGO account without an organization profile opens the inbox |
+| `NOT_ACCEPTED` / `ALREADY_SCHEDULED` / `NOT_SCHEDULED` | 409 | Slot proposed in the wrong status (use reschedule once scheduled) |
+| `SLOT_NOT_PENDING` / `SLOT_IN_PAST` | 409 | Proposal already answered or replaced / its time has passed |
+| `RESCHEDULE_LIMIT`    | 409    | Already rescheduled 3 times                     |
+| `NOT_DISTRIBUTED` / `ALREADY_RATED` | 409 | Rating too early / twice                        |
+| `COMPLAINT_EXISTS`    | 409    | You already have an open complaint on this donation |
+| `NOT_SENT`            | 409    | Complaint on a draft                            |
+| `INVALID_COMPLAINT_STATE` | 409 | Complaint already under review / closed        |
+| `RESTORE_MISMATCH` / `RESTORE_UNKNOWN` | 409 | Disputed donation restored to the wrong / an unknown status |
+| `CATEGORY_IN_USE` / `PARENT_INACTIVE` | 409 | Delete a used category / activate under an inactive group |
+| `NO_CHANGE`           | 409    | Suspending an already suspended organization (or the reverse) |
 | `ADDRESS_IN_USE`      | 409    | Address is used by a donation still in progress |
 | `ADDRESS_LIMIT`       | 409    | Already 10 saved addresses                      |
 | `PAYLOAD_TOO_LARGE`   | 413    | Body over 32 KB                                 |
@@ -707,23 +809,143 @@ step can be skipped. A dashboard card reminds users until the phone is verified,
 
 ---
 
-## Phase 4 and later
+## Assumptions (Phase 4)
 
-- **Phase 4: pickup scheduling and collection.**
-  - After accepting, the NGO proposes one or more pickup windows (`collection_requests.proposed_slot`).
-    The donor confirms one: `ACCEPTED → SCHEDULED`, saved in `donations.scheduled_slot`.
-  - On pickup day the NGO marks it `COLLECTED`, then `DISTRIBUTED` (with an optional short note),
-    and the landing page's "Items given" counter turns on.
-  - The donor can reschedule or cancel before pickup. Missed pickups and no-shows get their own
-    paths.
-  - These are new entries in the same state machine (`TRANSITIONS`) and its tests.
-  - Contact sharing for the pickup, a verified mobile required before scheduling, and reminders a
-    day before the slot (cron + notifications).
-- **Phase 5: trust and engagement.** Complaints and disputes, ratings after distribution, admin
-  monitoring (donations by status, flagged organizations), suspension tooling, and private document
-  uploads (R2 with signed URLs) to replace `document_url` links.
-- **Cross-cutting.** More automated tests (HTTP-level API tests, for example with
-  `@cloudflare/vitest-pool-workers`, next to the state-machine suite), CI (typecheck, build,
-  migration check, `npm test` against a Postgres service container),
-  password reset by email, a global rate limit (WAF or Durable Object), self-hosted fonts, and Hindi
-  and regional-language translations.
+1. **Migration numbering:** the brief's "0004" is `007_scheduling_and_notifications.sql`, because
+   001–006 already exist.
+2. **Columns that already existed:** `notifications.link` (since 004) and the
+   `(user_id, read, created_at)` index (since 003). 007 adds `type`, `donation_id` and a partial
+   index for the unread count.
+3. **Extra columns** beyond the brief:
+   - `slot_proposals`: `kind` (initial / reschedule), `reason` and `decline_reason`.
+   - `donations`: `missed_alert_sent_at` and `rate_nudge_sent_at`, so the missed-pickup and
+     rating jobs are idempotent like the reminder.
+4. **"Either party can cancel" a scheduled pickup** is split by role, as the brief describes:
+   - The donor cancels → `CANCELLED` (reason required).
+   - The NGO cancels → `REJECTED` (reason required), so the donor can choose another NGO.
+   - The same NGO back-out is also allowed from `ACCEPTED`.
+5. **Agreeing on a time is the transition, proposing is not.** Proposing, superseding and declining
+   slots doesn't change the status, so it isn't in `status_history`; the `slot_proposals` table
+   keeps it.
+   - Accepting the first proposal is `ACCEPTED → SCHEDULED`.
+   - An accepted reschedule keeps `SCHEDULED` and shows in the timeline as "Pickup moved to …".
+6. **The reschedule cap counts accepted reschedules** (`reschedule_count`, at most 3). A declined
+   request doesn't use one up; a 4th proposal is refused with `RESCHEDULE_LIMIT`.
+7. **Slot rules are read literally:** the start is between 08:00 and 20:00 IST, and the window ends
+   the same IST day (so 20:00–24:00 is refused). The UI offers 2-hour windows from 8 am to 8 pm;
+   the API also accepts any 1–4 hour window that fits the rules.
+8. **Collecting before the slot starts is allowed** (the NGO and donor may agree to come earlier).
+   Accepting a proposal whose time has already passed is refused (`SLOT_IN_PAST`).
+9. **Address and phone visibility:**
+   - The accepting NGO sees them while the donation is `ACCEPTED`, `SCHEDULED` or `COLLECTED`.
+   - They're hidden again once it's distributed, cancelled or returned. Other NGOs never see them.
+   - The pickups list shows them only for upcoming pickups.
+10. **NGO history** lists every request the NGO received. For donations that moved on to another
+    NGO, the status shown is how *its own* request ended (`REJECTED` / `EXPIRED` / `CANCELLED`); it
+    never learns where the donation went.
+11. **History date filters** (`from` / `to`) use the creation date, as India-time calendar days.
+    Search covers the organization or donor name, the city, item categories and item notes.
+12. **CSV exports** use UTF-8 with a BOM (so Excel opens it correctly), CRLF line endings and
+    India-time timestamps. Formula cells are neutralised (see Phase 5, item 9).
+13. **"Add to calendar"** builds an `.ics` file in the browser (UTC times, 1-hour reminder). No
+    calendar service is used.
+14. **Notification polling:**
+    - Polling is cheap: `/notifications/unread-count` every 30 seconds while the tab is visible. The
+      list is fetched only when the count changes.
+    - A background tab keeps polling only if browser notifications are allowed (from Phase 2.1),
+      because that's how they get delivered.
+15. **The email channel** is a stub behind `EMAIL_NOTIFICATIONS=true`. It only logs and never sends.
+    A real provider can be added in `notifications/notifier.ts` without touching business code.
+16. **The cron now runs hourly** (`0 * * * *`), as the brief asks. Request expiry also runs lazily
+    on reads, so nothing waits up to an hour from a user's point of view.
+
+## Assumptions (Phase 5)
+
+1. **Migration numbering:** the brief's "0005" is `008_admin_complaints_categories.sql`.
+   - `complaints` (since 003) gets the missing columns, plus `donation_outcome` and `updated_at`.
+   - `categories` gets `sort_order` (seeded alphabetically) and `description`.
+   - New: `admin_actions`, plus `donations.flagged_at` / `flag_reason` and `demo_dataset` flags
+     on `users` and `donations`.
+2. **Which donations can be disputed:** only "in progress" donations (`REQUESTED`, `ACCEPTED`,
+   `SCHEDULED`, `COLLECTED`) move to `DISPUTED`.
+   - Complaints on finished or closed donations (`DISTRIBUTED`, `CANCELLED`, `REJECTED`,
+     `EXPIRED`) are still accepted and reviewed, but don't change the status.
+   - Drafts can't be reported (`NOT_SENT`).
+3. **One dispute per donation:**
+   - If the other party reports too, their complaint copies the stored previous status.
+   - When an admin closes either complaint, every open complaint on that donation closes with it,
+     and the donation's outcome is applied once.
+4. **Notes and outcomes:**
+   - `start_review` needs no note.
+   - `resolve` and `dismiss` need a resolution note (5+ characters), which both parties see.
+   - `resolve` needs an outcome; `dismiss` defaults to `restore`.
+   - Restoring a `REQUESTED` donation gives the NGO at least 2 more days to answer.
+5. **"Part of the donation"** means the donor, or the NGO it is currently with. An NGO that earlier
+   declined it can't report on it (404, like any other donation that isn't theirs).
+6. **Suspension:**
+   - The organization is hidden from the directory and suggestions, and can't receive new requests
+     or move donations forward (`ORG_NOT_ACTIVE`). It can still back out of a pickup.
+   - Its active donations are flagged and listed first in the donations monitor (with a "Flagged
+     for review only" filter).
+   - Unsuspending clears those flags; an admin can also clear one flag by hand.
+   - The NGO and the affected donors are notified.
+7. **Categories:**
+   - Deactivating a group also deactivates its subcategories, and a subcategory can't be
+     re-activated under an inactive group.
+   - Inactive categories disappear from the public tree, the donate wizard and NGO onboarding;
+     existing donations and NGO profiles keep them.
+   - Unused categories can be deleted; used ones only deactivated. Names stay unique within a group.
+8. **KPI details:**
+   - The period is India-time calendar days; the default is the last 12 weeks.
+   - The trend compares with the equally long period just before.
+   - The city filter is the pickup city (the NGO counts use home or service city, the donor count
+     uses any saved address).
+   - "Registered donors / NGOs" are totals at the time of the request, not limited to the period.
+   - Collection time is measured from the *first* request, so time lost to a declined NGO counts.
+9. **CSV formula injection:** text cells starting with `=`, `+`, `-`, `@`, tab or carriage return get
+   a leading `'`. Numbers are written as numbers, so negative numbers stay numeric.
+10. **Report streaming:** each report stream opens its own database connection and closes it when the
+    stream ends or the client disconnects (the request's own connection closes as soon as the
+    handler returns).
+11. **KPI caching** uses the Workers Cache API with the full URL as the key, behind the admin check.
+    Clients always get `private, no-store`. On a `*.workers.dev` subdomain the Cache API is a no-op,
+    so caching takes effect on a custom domain; the queries are fast either way (well under 100 ms on
+    the demo dataset).
+12. **Charts are hand-built** SVG/CSS, not a library. Each has a caption, tooltips and a "Show the
+    data" table (the text alternative). All admin pages are lazy-loaded, so donors and NGOs never
+    download them.
+13. **The demo dataset:**
+    - It writes ordinary rows: 15 organizations, 140 donors and 300 donations, with deterministic
+      randomness (seed 42).
+    - It's flagged so `npm run db:demo -- wipe` removes it again. The wipe refuses to run if a *real*
+      donation was sent to a demo organization.
+    - Its accounts use `@demo-dataset.example` addresses and a random password, so nobody can log
+      in as them.
+    - Its job bookkeeping columns are pre-filled, so the hourly jobs don't send old reminders.
+14. **The audit log** (`admin_actions`) records verification decisions too, which predate Phase 5.
+
+---
+
+## Phase 6 and later
+
+- **Phase 6: hardening and launch.**
+  - **Security pass:**
+    - Threat-model the admin and dispute flows.
+    - Dependency audit; CSP and security headers on Pages.
+    - Rate limits backed by a Durable Object or WAF rule.
+    - Password reset and admin 2FA.
+    - Penetration-style checks on authorization (every route × every role).
+  - **Performance check:**
+    - Load-test the API through Hyperdrive.
+    - `EXPLAIN ANALYZE` the dashboard and history queries on a larger synthetic dataset.
+    - Lighthouse / Core Web Vitals on phones; bundle budget.
+  - **Deployment:**
+    - Neon project and branch, Hyperdrive config, `wrangler deploy --env production`.
+    - Cloudflare Pages for the frontend, custom domain (so the KPI cache works).
+    - Cron Trigger and secrets.
+    - Migration and seed runbook, backups and point-in-time restore, uptime and error monitoring.
+  - **Documentation:** a PRD (problem, users, scope, KPIs) and technical docs (architecture, data
+    model and state-machine diagrams, API reference, runbooks).
+- **Later:** real email/SMS channels behind the existing notifier, Web Push, private document uploads
+  (R2 with signed URLs) instead of `document_url`, Hindi and regional-language translations, and CI
+  (typecheck, build, `npm test` against a Postgres service container).

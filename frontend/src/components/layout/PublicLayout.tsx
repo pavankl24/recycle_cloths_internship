@@ -14,7 +14,7 @@ export function PublicLayout() {
         Skip to content
       </a>
       <header className="sticky top-0 z-40 border-b border-cream-300/50 bg-cream-100/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:h-[4.5rem] sm:px-6">
+        <div className="mx-auto flex h-16 max-w-page items-center justify-between gap-3 px-4 sm:h-[4.5rem] sm:px-6 lg:px-10">
           <Link to="/" className="rounded-xl">
             <Logo />
           </Link>
@@ -60,7 +60,7 @@ export function PublicLayout() {
 function Footer() {
   return (
     <footer className="mt-16 bg-forest-900 text-forest-100">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+      <div className="mx-auto grid max-w-page gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:px-10 lg:grid-cols-4">
         <div className="lg:col-span-2">
           <span className="inline-flex rounded-2xl bg-cream-50 px-3 py-2">
             <Logo />
@@ -87,7 +87,7 @@ function Footer() {
         </div>
       </div>
       <div className="border-t border-white/10">
-        <p className="mx-auto max-w-6xl px-4 py-5 text-sm text-forest-100/70 sm:px-6">
+        <p className="mx-auto max-w-page px-4 py-5 text-sm text-forest-100/70 sm:px-6 lg:px-10">
           No payments, no fundraising, no resale. Just neighbours helping neighbours.
         </p>
       </div>

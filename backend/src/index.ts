@@ -7,6 +7,7 @@ import { notFound, onError } from './middleware/errorHandler';
 import { addressRoutes } from './routes/addresses';
 import { adminRoutes } from './routes/admin';
 import { authRoutes } from './routes/auth';
+import { complaintRoutes } from './routes/complaints';
 import { dashboardRoutes } from './routes/dashboards';
 import { donationRoutes } from './routes/donations';
 import { donorRoutes } from './routes/donor';
@@ -30,7 +31,7 @@ app.use(
     origin: (origin, c) => (c.var.config.corsOrigins.includes(origin) ? origin : null),
     allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowHeaders: ['Content-Type', 'Authorization'],
-    exposeHeaders: ['Retry-After', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset'],
+    exposeHeaders: ['Retry-After', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset', 'Content-Disposition'],
     maxAge: 600,
   }),
 );
@@ -51,6 +52,8 @@ app.route('/notifications', notificationRoutes);
 // Phase 3
 app.route('/donations', donationRoutes);
 app.route('/ngo', ngoRoutes);
+// Phase 5
+app.route('/complaints', complaintRoutes);
 app.route('/', publicRoutes); // /categories, /stats/public
 
 app.onError(onError);

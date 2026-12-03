@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { useAuth } from '../../auth/AuthContext';
 import { StepDelivered, StepListItems } from '../../components/illustrations';
 import { Alert, Button, Card, Input, PasswordInput, cx } from '../../components/ui';
@@ -68,6 +68,9 @@ export function Register() {
 
 function RegisterForm({ role, onChangeRole }: { role: ChosenRole; onChangeRole: () => void }) {
   const { register } = useAuth();
+  // Where to continue after sign-up (only same-site paths, e.g. an organization page).
+  const from = (useLocation().state as { from?: string } | null)?.from;
+  const donorNext = from && from.startsWith('/') && !from.startsWith('//') ? from : '/donor';
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '' });
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -105,7 +108,7 @@ function RegisterForm({ role, onChangeRole }: { role: ChosenRole; onChangeRole: 
     try {
       // First-run setup (verify mobile, location, notifications), then NGOs
       // continue into the onboarding wizard and donors to their home.
-      await register({ role, ...form }, () => `/welcome?next=${isNgo ? '/ngo/onboarding' : '/donor'}`);
+      await register({ role, ...form }, () => `/welcome?next=${encodeURIComponent(isNgo ? '/ngo/onboarding' : donorNext)}`);
     } catch (err) {
       if (err instanceof ApiError) {
         setFieldErrors(err.fieldErrors);

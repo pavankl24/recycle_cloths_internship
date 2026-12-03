@@ -14,17 +14,19 @@ interface NotificationsState {
 }
 
 const Ctx = createContext<NotificationsState | null>(null);
-const POLL_MS = 60_000;
+const POLL_MS = 30_000;
 
 /**
  * Keeps the bell's unread count fresh: loads on sign-in, polls every minute
- * while the tab is visible, and refreshes when the tab regains focus.
+ * the unread count every 30 s while the tab is visible, and refreshes when the tab regains focus.
  * (Push/real-time can replace polling later without changing consumers.)
  */
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [latest, setLatest] = useState<AppNotification[]>([]);
   const [unreadCount, setUnread] = useState(0);
+  const unreadRef = useRef(0);
+  unreadRef.current = unreadCount;
 
   // Every refresh and every local change bumps this; a refresh response is
   // applied only if nothing happened after it started (no stale overwrite).
@@ -63,10 +65,19 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       return;
     }
     void refresh();
+    // Cheap poll: only the unread count. The list is fetched when it changes.
+    const poll = async () => {
+      try {
+        const { unreadCount: n } = await api<{ unreadCount: number }>('/notifications/unread-count');
+        if (n !== unreadRef.current) await refresh();
+      } catch {
+        // Non-critical.
+      }
+    };
     const timer = window.setInterval(() => {
-      // Background tabs keep polling only if system notifications are allowed
-      // (that's how they get delivered); otherwise wait for the tab to return.
-      if (document.visibilityState === 'visible' || notifyPermission() === 'granted') void refresh();
+      // Polls while the tab is visible. Background tabs keep polling only if
+      // system notifications are allowed (that's how they get delivered).
+      if (document.visibilityState === 'visible' || notifyPermission() === 'granted') void poll();
     }, POLL_MS);
     const onFocus = () => void refresh();
     window.addEventListener('focus', onFocus);

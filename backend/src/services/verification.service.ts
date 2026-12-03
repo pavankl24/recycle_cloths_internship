@@ -1,9 +1,11 @@
 import type { Db } from '../db/client';
 import * as notifications from '../db/notifications.repo';
 import * as repo from '../db/organizations.repo';
+import { audit } from '../lib/audit';
 import { errors } from '../lib/errors';
 import { toPage } from '../schemas/common';
 import type { AdminListQuery, VerifyInput } from '../schemas/organizations';
+import { orgActivity } from './adminMonitor.service';
 
 /**
  * Admin verification.
@@ -35,7 +37,9 @@ const NOTIFY: Record<VerifyInput['decision'], (name: string, reason: string | nu
 
 export async function queue(db: Db, q: AdminListQuery) {
   const { items, total, counts } = await repo.adminList(db, q);
-  return { ...toPage(items, total, q.page, q.pageSize), counts };
+  // Phase 5: activity counts per organization (requests, distributed, rating…).
+  const activity = await orgActivity(db, items.map((o) => o.id));
+  return { ...toPage(items.map((o) => ({ ...o, activity: activity.get(o.id) ?? null })), total, q.page, q.pageSize), counts };
 }
 
 export async function detail(db: Db, id: string) {
@@ -69,6 +73,7 @@ export async function decide(db: Db, adminId: string, id: string, input: VerifyI
       reviewed: true,
     });
     await repo.logDecision(tx, { orgId: id, adminId, decision: input.decision, reason: input.reason });
+    await audit(tx, adminId, `organization.${input.decision}`, 'organization', id, { reason: input.reason });
     await notifications.create(tx, org.userId, NOTIFY[input.decision](org.name, input.reason), '/ngo/status');
   });
   return detail(db, id);

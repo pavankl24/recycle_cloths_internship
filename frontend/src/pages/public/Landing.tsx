@@ -31,7 +31,7 @@ export function Landing() {
 function Hero() {
   return (
     <section className="paper overflow-hidden">
-      <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-10 sm:px-6 sm:pt-14 lg:grid-cols-[1.05fr_1fr] lg:gap-6 lg:pb-20">
+      <div className="mx-auto grid max-w-page items-center gap-10 px-4 pb-14 pt-10 sm:px-6 lg:px-10 sm:pt-14 lg:grid-cols-[1.05fr_1fr] lg:gap-6 lg:pb-20">
         <div className="animate-slide-up">
           <p className="inline-flex items-center gap-2 rounded-full bg-cream-50 px-3.5 py-1.5 text-sm font-semibold text-forest-800 shadow-soft ring-1 ring-forest-100">
             <span className="size-2 rounded-full bg-terracotta-500" aria-hidden /> Free doorstep pickup · Verified NGOs only
@@ -95,7 +95,7 @@ function ImpactStrip() {
   if (error) {
     return (
       <section aria-label="Our impact" className="bg-forest-800">
-        <p className="mx-auto max-w-6xl px-4 py-8 text-center text-lg text-forest-100 sm:px-6">
+        <p className="mx-auto max-w-page px-4 py-8 text-center text-lg text-forest-100 sm:px-6 lg:px-10">
           A growing community of donors and verified organizations across India.
         </p>
       </section>
@@ -104,7 +104,7 @@ function ImpactStrip() {
   return (
     <section aria-label="Our impact" className="relative overflow-hidden bg-forest-800">
       <div className="absolute -left-20 -top-24 size-72 rounded-full bg-forest-600/40 blur-2xl" aria-hidden />
-      <div className="relative mx-auto grid max-w-6xl grid-cols-2 gap-y-8 px-4 py-10 sm:px-6 lg:grid-cols-4">
+      <div className="relative mx-auto grid max-w-page grid-cols-2 gap-y-8 px-4 py-10 sm:px-6 lg:px-10 lg:grid-cols-4">
         <Counter value={data?.verifiedOrganizations ?? null} label="Verified organizations" loading={loading} />
         <Counter value={data?.donors ?? null} label="Donors joined" loading={loading} />
         <Counter value={data?.cities ?? null} label="Cities served" loading={loading} />
@@ -121,7 +121,7 @@ function HowItWorks() {
     { art: <StepDelivered />, title: 'They collect it from your door', text: 'The organization picks up your donation and gets it to people who need it.' },
   ];
   return (
-    <section id="how" aria-labelledby="how-title" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-16 sm:px-6 sm:py-20">
+    <section id="how" aria-labelledby="how-title" className="mx-auto max-w-page scroll-mt-24 px-4 py-16 sm:px-6 lg:px-10 sm:py-20">
       <p className="text-center text-base font-semibold uppercase tracking-wider text-terracotta-600">How it works</p>
       <h2 id="how-title" className="mt-2 text-center text-3xl font-semibold sm:text-4xl">
         Three simple steps
@@ -152,7 +152,7 @@ function Trust() {
   ];
   return (
     <section id="trust" aria-labelledby="trust-title" className="scroll-mt-24 bg-cream-200/60">
-      <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-20">
+      <div className="mx-auto grid max-w-page items-center gap-10 px-4 py-16 sm:px-6 lg:px-10 lg:grid-cols-2 lg:py-20">
         <div className="mx-auto w-full max-w-md lg:order-2">
           <TrustArt />
         </div>
@@ -187,7 +187,7 @@ function FeaturedOrgs() {
   const { data, loading, error } = useFetch<Page<PublicOrg>>('/organizations?pageSize=3');
   if (error || (!loading && !data?.items.length)) return null;
   return (
-    <section aria-labelledby="featured-title" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+    <section aria-labelledby="featured-title" className="mx-auto max-w-page px-4 py-16 sm:px-6 lg:px-10 sm:py-20">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-base font-semibold uppercase tracking-wider text-terracotta-600">Near you</p>
@@ -208,7 +208,7 @@ function FeaturedOrgs() {
 
 function FinalCta() {
   return (
-    <section className="mx-auto max-w-6xl px-4 sm:px-6">
+    <section className="mx-auto max-w-page px-4 sm:px-6 lg:px-10">
       <div className="relative overflow-hidden rounded-[2rem] bg-terracotta-600 px-6 py-12 text-center sm:px-12 sm:py-16">
         <div className="absolute -right-16 -top-16 size-64 rounded-full bg-saffron-400/30" aria-hidden />
         <div className="absolute -bottom-24 -left-10 size-72 rounded-full bg-terracotta-700/40" aria-hidden />

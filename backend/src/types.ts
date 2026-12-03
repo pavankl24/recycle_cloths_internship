@@ -21,6 +21,7 @@ export interface Bindings {
   TWILIO_FROM?: string;
   OTP_DEV_ECHO?: string;
   REQUEST_EXPIRY_DAYS?: string;
+  EMAIL_NOTIFICATIONS?: string;
 }
 
 export type Role = 'donor' | 'ngo' | 'admin';

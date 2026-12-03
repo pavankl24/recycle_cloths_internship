@@ -393,6 +393,7 @@ export async function inboxForOrg(
 }
 
 export interface NgoRequestDetail extends NgoRequestListItem {
+  donationStatus: DonationStatus | null;
   items: DonationItem[];
   preferredNote: string | null;
   responseNote: string | null;
@@ -453,7 +454,9 @@ export async function requestForOrg(db: Db, orgId: string, donationId: string): 
   )[0];
   if (!r) return null;
 
-  const accepted = r.status === 'accepted' && r.donation_status === 'ACCEPTED';
+  // Full address and phone: only to the NGO that accepted, and only while the
+  // pickup is still ahead or under way (hidden again once distributed or closed).
+  const accepted = r.status === 'accepted' && ['ACCEPTED', 'SCHEDULED', 'COLLECTED'].includes(r.donation_status);
   const allHistory = await historyFor(db, donationId);
   // The REQUESTED entry is written in the same transaction as the request (same now()).
   const from = r.created_at.getTime();
@@ -461,6 +464,8 @@ export async function requestForOrg(db: Db, orgId: string, donationId: string): 
   return {
     donationId: r.donation_id,
     requestStatus: r.status,
+    // The donation's own status only while it is this organization's donation.
+    donationStatus: r.status === 'accepted' ? r.donation_status : null,
     donorFirstName: r.first_name,
     area: r.city ? { city: r.city, pincode: r.pincode! } : null,
     itemCount: r.item_count,

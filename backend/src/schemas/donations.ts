@@ -55,7 +55,7 @@ export const rejectSchema = z.object({
   reason: z.string({ error: 'Please give a reason.' }).trim().min(3, 'Please give a short reason (at least 3 characters).').max(500, 'Keep it under 500 characters.'),
 });
 
-export const DONOR_STATUS_FILTERS = ['DRAFT', 'REQUESTED', 'ACCEPTED', 'REJECTED', 'CANCELLED', 'EXPIRED'] as const;
+export const DONOR_STATUS_FILTERS = ['DRAFT', 'REQUESTED', 'ACCEPTED', 'SCHEDULED', 'COLLECTED', 'DISTRIBUTED', 'REJECTED', 'CANCELLED', 'EXPIRED', 'DISPUTED'] as const;
 
 export const donorListQuery = z.object({
   status: z.enum(DONOR_STATUS_FILTERS).optional(),

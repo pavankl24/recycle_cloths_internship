@@ -7,7 +7,8 @@ import { Alert, Button, Card, CardHeader, PageSkeleton, Stepper, useToast } from
 import { useFetch } from '../../../hooks/useFetch';
 import { timeAgo, useDocumentTitle } from '../../../hooks/useMisc';
 import { api, ApiError } from '../../../lib/api';
-import type { Address, CategoryNode, DonationDetail, DonationItem } from '../../../types';
+import { servesCity } from '../../../components/donations/DonateToOrg';
+import type { Address, CategoryNode, DonationDetail, DonationItem, PublicOrg } from '../../../types';
 import { AddressStep } from './AddressStep';
 import { ChooseNgoStep, type ChosenOrg } from './ChooseNgoStep';
 import { ItemsStep, emptyRow, rowsFromItems, rowsToInput, validateItems, type ItemRow } from './ItemsStep';
@@ -34,6 +35,11 @@ export function DonateWizard() {
   const existing = useFetch<{ donation: DonationDetail }>(id ? `/donations/${id}` : null);
   const categoriesF = useFetch<{ categories: CategoryNode[] }>('/categories');
   const addressesF = useFetch<{ addresses: Address[] }>('/addresses');
+  // Started from an organization's page: /donor/donate?org=<id>&address=<id>
+  const targetId = params.get('org');
+  const addressParam = params.get('address');
+  const targetF = useFetch<{ organization: PublicOrg }>(targetId ? `/organizations/${targetId}` : null);
+  const target = targetF.data?.organization ?? null;
   const categories = categoriesF.data?.categories ?? [];
 
   const [rows, setRows] = useState<ItemRow[]>(() => [emptyRow()]);
@@ -75,17 +81,35 @@ export function DonateWizard() {
     return list;
   }, [addressesF.data, extraAddresses]);
 
-  // New donations start with the default pickup address selected.
+  // New donations start with an address the chosen organization (if any) collects from,
+  // else the default pickup address.
   useEffect(() => {
     if (hydrated && addressId === null && !donation?.pickupAddress && addresses.length) {
-      setAddressId((addresses.find((a) => a.isDefault) ?? addresses[0])!.id);
+      const fromLink = addresses.find((a) => a.id === addressParam);
+      const reachable = target ? addresses.filter((a) => servesCity(target, a.city)) : [];
+      const pick = fromLink ?? reachable.find((a) => a.isDefault) ?? reachable[0] ?? addresses.find((a) => a.isDefault) ?? addresses[0];
+      setAddressId(pick!.id);
     }
-  }, [hydrated, addressId, addresses, donation]);
+  }, [hydrated, addressId, addresses, donation, addressParam, target]);
 
+  // On "Choose NGO", the organization the donor came from is chosen already,
+  // when it collects from the selected address and wasn't tried before.
+  useEffect(() => {
+    if (logical !== 2 || org || !target) return;
+    const city = (addresses.find((a) => a.id === addressId) ?? donation?.pickupAddress)?.city;
+    const tried = donation?.requests.some((r) => r.organization.id === target.id);
+    if (city && servesCity(target, city) && !tried) setOrg(target);
+  }, [logical, org, target, addresses, addressId, donation]);
+
+  // Keeps ?org= and ?address= while moving between steps.
   const goTo = (s: number) => {
     setErrors({});
     setFormError(null);
-    setParams({ step: String(s) });
+    setParams((p) => {
+      const next = new URLSearchParams(p);
+      next.set('step', String(s));
+      return next;
+    });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -125,7 +149,7 @@ export function DonateWizard() {
       if (!savedId) return;
       if (!id) {
         toast.success('Draft saved. You can come back to it any time.');
-        navigate(`/donor/donate/${savedId}?step=1`, { replace: true });
+        navigate(`/donor/donate/${savedId}?step=1${targetId ? `&org=${targetId}` : ''}`, { replace: true });
       } else goTo(1);
     } else if (logical === 1) {
       if (!addressId) {
@@ -218,6 +242,19 @@ export function DonateWizard() {
       {resend && lastRequest && (
         <Alert tone="warning" className="mb-6" title={donation.status === 'REJECTED' ? `${lastRequest.organization.name} couldn’t take it` : `${lastRequest.organization.name} didn’t respond in time`}>
           {donation.status === 'REJECTED' && lastRequest.rejectionReason ? `Their reason: “${lastRequest.rejectionReason}”` : 'Requests expire if an organization doesn’t reply within 5 days.'}
+        </Alert>
+      )}
+
+      {target && !resend && (
+        <Alert tone="info" className="mb-6" title={`Donating to ${target.name}`}>
+          They pick up in {[target.city, ...target.serviceCities.filter((c) => c !== target.city)].join(', ')}
+          {target.categories.length > 0 && <> and accept {target.categories.map((c) => c.name).join(', ')}</>}. Add items they accept; you’ll confirm them as
+          your organization on the “Choose NGO” step.
+        </Alert>
+      )}
+      {target && !resend && logical === 1 && selectedAddress && !servesCity(target, selectedAddress.city) && (
+        <Alert tone="warning" className="mb-6" title={`${target.name} doesn’t pick up in ${selectedAddress.city}`}>
+          Choose an address in {target.city}, or continue with this one and pick another organization that collects there.
         </Alert>
       )}
 

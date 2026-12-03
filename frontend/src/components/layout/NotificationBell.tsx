@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router';
 import { useNotifications } from '../../hooks/NotificationsContext';
 import { timeAgo } from '../../hooks/useMisc';
 import { BellIcon } from '../icons';
+import { NotificationIcon } from '../NotificationIcon';
 import { cx } from '../ui';
 import { Popover } from './Popover';
 
@@ -48,7 +49,10 @@ export function NotificationBell() {
                     }}
                     className={cx('flex w-full gap-3 px-4 py-3 text-left transition-colors hover:bg-cream-100', !n.read && 'bg-forest-50/60')}
                   >
-                    <span className={cx('mt-2 size-2.5 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-terracotta-500')} aria-hidden />
+                    <span className="relative">
+                      <NotificationIcon type={n.type} size="sm" />
+                      {!n.read && <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full bg-terracotta-500 ring-2 ring-cream-50" aria-hidden />}
+                    </span>
                     <span className="min-w-0">
                       <span className={cx('block text-base leading-snug', n.read ? 'text-ink-700' : 'font-medium text-ink-900')}>{n.message}</span>
                       <span className="mt-0.5 block text-sm text-ink-500">

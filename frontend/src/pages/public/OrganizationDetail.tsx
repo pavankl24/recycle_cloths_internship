@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router';
-import { useAuth } from '../../auth/AuthContext';
 import { ArrowLeftIcon, GlobeIcon, PinIcon, ShieldIcon } from '../../components/icons';
+import { DonateToOrg } from '../../components/donations/DonateToOrg';
 import { NoResultsArt } from '../../components/illustrations';
 import { Badge, ButtonLink, Card, EmptyState, Skeleton, SkeletonCard } from '../../components/ui';
 import { useFetch } from '../../hooks/useFetch';
@@ -9,13 +9,12 @@ import { orgTypeLabel, type PublicOrg } from '../../types';
 
 export function OrganizationDetail() {
   const { id } = useParams();
-  const { user } = useAuth();
   const { data, loading, error } = useFetch<{ organization: PublicOrg }>(`/organizations/${id}`);
   const org = data?.organization;
   useDocumentTitle(org?.name ?? 'Organization');
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+    <div className="mx-auto max-w-page px-4 py-8 sm:px-6 lg:px-10 sm:py-12 lg:px-10">
       <Link to="/organizations" className="inline-flex min-h-11 items-center gap-2 rounded-xl text-base font-semibold text-forest-700 hover:text-forest-900">
         <ArrowLeftIcon size={20} /> All organizations
       </Link>
@@ -77,28 +76,7 @@ export function OrganizationDetail() {
           </div>
 
           <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-            <Card tone="forest">
-              <p className="font-display text-xl font-semibold">Want to donate?</p>
-              {user?.role === 'donor' ? (
-                <>
-                  <p className="mt-2 text-base text-ink-700">
-                    Scheduling a pickup with an organization opens in the next release. Make sure your pickup address is saved.
-                  </p>
-                  <ButtonLink to="/donor/addresses" className="mt-4 w-full" variant="secondary">
-                    Check my addresses
-                  </ButtonLink>
-                </>
-              ) : user ? (
-                <p className="mt-2 text-base text-ink-700">Donor accounts can send items to this organization.</p>
-              ) : (
-                <>
-                  <p className="mt-2 text-base text-ink-700">Create a free donor account to send items with doorstep pickup.</p>
-                  <ButtonLink to="/register?role=donor" className="mt-4 w-full">
-                    Sign up to donate
-                  </ButtonLink>
-                </>
-              )}
-            </Card>
+            <DonateToOrg org={org} />
             {org.website && (
               <a
                 href={org.website}

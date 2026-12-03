@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { BellIcon } from '../../components/icons';
 import { EmptyQueueArt } from '../../components/illustrations';
+import { NotificationIcon, notificationLabel } from '../../components/NotificationIcon';
 import { PageHeader } from '../../components/PageHeader';
 import { Alert, Button, Card, EmptyState, Pagination, Skeleton, Tabs, tabPanelProps, useTabsId, cx, useToast } from '../../components/ui';
 import { useNotifications } from '../../hooks/NotificationsContext';
@@ -9,6 +9,20 @@ import { qs, useFetch } from '../../hooks/useFetch';
 import { formatDateTime, timeAgo, useDocumentTitle } from '../../hooks/useMisc';
 import { api } from '../../lib/api';
 import type { AppNotification, Page } from '../../types';
+
+/** "Today", "Yesterday" or "Mon 2 Dec" in India time, keeping the server's newest-first order. */
+function groupByDay(items: AppNotification[]): [string, AppNotification[]][] {
+  const key = (iso: string) => new Date(new Date(iso).getTime() + 330 * 60_000).toISOString().slice(0, 10);
+  const today = key(new Date().toISOString());
+  const yesterday = key(new Date(Date.now() - 86_400_000).toISOString());
+  const groups = new Map<string, AppNotification[]>();
+  for (const n of items) {
+    const k = key(n.createdAt);
+    const label = k === today ? 'Today' : k === yesterday ? 'Yesterday' : new Date(n.createdAt).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+    groups.set(label, [...(groups.get(label) ?? []), n]);
+  }
+  return [...groups.entries()];
+}
 
 export function NotificationsPage() {
   useDocumentTitle('Notifications');
@@ -86,14 +100,16 @@ export function NotificationsPage() {
           />
         ) : (
           <>
+            {groupByDay(data.items).map(([day, items]) => (
+            <section key={day} className="mb-5" aria-label={day}>
+            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-500">{day}</h2>
             <Card padding="none">
               <ul className="divide-y divide-cream-300/60">
-                {data.items.map((n) => (
+                {items.map((n) => (
                   <li key={n.id} className={cx('flex gap-4 px-4 py-4 sm:px-5', !n.read && 'bg-forest-50/50')}>
-                    <span className={cx('grid size-11 shrink-0 place-items-center rounded-2xl', n.read ? 'bg-cream-200 text-ink-500' : 'bg-forest-700 text-white')}>
-                      <BellIcon size={20} />
-                    </span>
+                    <NotificationIcon type={n.type} />
                     <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-ink-500">{notificationLabel(n.type)}</p>
                       <p className={cx('text-base leading-snug', !n.read && 'font-medium')}>{n.message}</p>
                       <p className="mt-1 text-sm text-ink-500" title={formatDateTime(n.createdAt)}>
                         {timeAgo(n.createdAt)}
@@ -123,6 +139,8 @@ export function NotificationsPage() {
                 ))}
               </ul>
             </Card>
+            </section>
+            ))}
             <div className="mt-6">
               <Pagination page={data.page} totalPages={data.totalPages} onChange={setPage} />
             </div>

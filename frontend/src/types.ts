@@ -157,6 +157,8 @@ export interface AdminOrgListItem {
   submittedAt: string | null;
   verifiedAt: string | null;
   suspended: boolean;
+  /** Phase 5 activity counts. */
+  activity?: { requests: number; accepted: number; active: number; distributed: number; flagged: number; avgRating: number | null } | null;
 }
 
 export interface VerificationLogEntry {
@@ -177,6 +179,8 @@ export interface AppNotification {
   id: string;
   message: string;
   link: string | null;
+  type: string;
+  donationId: string | null;
   read: boolean;
   createdAt: string;
 }
@@ -196,7 +200,17 @@ export const homePath: Record<Role, string> = {
 
 // ── Phase 3: donations ──────────────────────────────────────────────────────
 
-export type DonationStatus = 'DRAFT' | 'REQUESTED' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED' | 'EXPIRED';
+export type DonationStatus =
+  | 'DRAFT'
+  | 'REQUESTED'
+  | 'ACCEPTED'
+  | 'SCHEDULED'
+  | 'COLLECTED'
+  | 'DISTRIBUTED'
+  | 'REJECTED'
+  | 'CANCELLED'
+  | 'EXPIRED'
+  | 'DISPUTED';
 export type ItemCondition = 'new' | 'like_new' | 'good' | 'fair';
 export type RequestStatus = 'pending' | 'accepted' | 'rejected' | 'expired' | 'cancelled';
 
@@ -270,7 +284,7 @@ export interface DonationRequestEntry {
   respondedAt: string | null;
 }
 
-export interface DonationDetail {
+export interface DonationDetail extends PickupInfo {
   id: string;
   status: DonationStatus;
   statusReason: string | null;
@@ -284,7 +298,16 @@ export interface DonationDetail {
   organization: (OrgSummary & { serviceCities: string[]; description: string | null; website: string | null }) | null;
   history: HistoryEntry[];
   requests: DonationRequestEntry[];
-  actions: { edit: boolean; delete: boolean; request: boolean; cancel: boolean; cancelReasonRequired: boolean };
+  actions: {
+    edit: boolean;
+    delete: boolean;
+    request: boolean;
+    cancel: boolean;
+    cancelReasonRequired: boolean;
+    proposeSlot: boolean;
+    reschedule: boolean;
+    rate: boolean;
+  };
 }
 
 export interface DonationPage extends Page<DonationListItem> {
@@ -309,7 +332,18 @@ export interface NgoRequestListItem {
   expiresAt: string | null;
 }
 
-export interface NgoRequestDetail extends NgoRequestListItem {
+export interface NgoRequestDetail extends NgoRequestListItem, Partial<PickupInfo> {
+  /** The donation's own status while it is with this organization; otherwise null. */
+  donationStatus: DonationStatus | null;
+  actions: {
+    accept: boolean;
+    reject: boolean;
+    proposeSlot: boolean;
+    reschedule: boolean;
+    cancelPickup: boolean;
+    markCollected: boolean;
+    markDistributed: boolean;
+  };
   items: DonationItem[];
   preferredNote: string | null;
   responseNote: string | null;
@@ -324,4 +358,170 @@ export interface NgoRequestDetail extends NgoRequestListItem {
 
 export interface NgoRequestPage extends Page<NgoRequestListItem> {
   counts: Record<RequestStatus, number>;
+}
+
+// ── Phase 4: scheduling, outcome, history ──────────────────────────────────
+
+export interface SlotProposal {
+  id: string;
+  proposedRole: 'donor' | 'ngo';
+  kind: 'initial' | 'reschedule';
+  slotStart: string;
+  slotEnd: string;
+  status: 'pending' | 'accepted' | 'declined' | 'superseded';
+  note: string | null;
+  reason: string | null;
+  declineReason: string | null;
+  createdAt: string;
+  respondedAt: string | null;
+}
+
+export interface PickupInfo {
+  scheduledStart: string | null;
+  scheduledEnd: string | null;
+  rescheduleCount: number;
+  collectedAt: string | null;
+  collectedNote: string | null;
+  distributedAt: string | null;
+  distributionNote: string | null;
+  beneficiariesHelped: number | null;
+  slots: SlotProposal[];
+  rating: { score: number; comment: string | null; createdAt: string } | null;
+}
+
+export interface PickupRow {
+  donationId: string;
+  status: 'SCHEDULED' | 'COLLECTED';
+  donorName: string;
+  phone: string | null;
+  address: { line1: string; landmark: string | null; city: string; pincode: string } | null;
+  itemCount: number;
+  categories: string[];
+  scheduledStart: string;
+  scheduledEnd: string;
+  collectedAt: string | null;
+  overdue: boolean;
+}
+
+export interface HistoryRow {
+  id: string;
+  status: DonationStatus;
+  itemCount: number;
+  itemsSummary: string;
+  counterpart: string | null;
+  city: string | null;
+  createdAt: string;
+  requestedAt: string | null;
+  scheduledStart: string | null;
+  collectedAt: string | null;
+  distributedAt: string | null;
+  beneficiariesHelped: number | null;
+  rating: number | null;
+}
+
+// ── Phase 5: complaints, admin monitoring, KPIs ────────────────────────────
+
+export type ComplaintType = 'no_show' | 'item_mismatch' | 'behaviour' | 'other';
+export type ComplaintStatus = 'open' | 'in_review' | 'resolved' | 'dismissed';
+
+export const complaintTypeLabel: Record<ComplaintType, string> = {
+  no_show: 'No-show',
+  item_mismatch: 'Items didn’t match',
+  behaviour: 'Behaviour',
+  other: 'Something else',
+};
+
+export interface Complaint {
+  id: string;
+  donationId: string;
+  type: ComplaintType;
+  description: string;
+  status: ComplaintStatus;
+  raisedByRole: 'donor' | 'ngo';
+  raisedBy: { id: string; name: string } | null;
+  organization: { id: string; name: string } | null;
+  donorName: string;
+  donationStatus: DonationStatus;
+  previousDonationStatus: DonationStatus | null;
+  donationOutcome: 'restore' | 'cancel' | null;
+  resolutionNote: string | null;
+  admin: { id: string; name: string } | null;
+  createdAt: string;
+  updatedAt: string;
+  resolvedAt: string | null;
+}
+
+export interface AdminComplaintDetail {
+  complaint: Complaint;
+  donor: { id: string; name: string; email: string; phone: string | null };
+  organization: { id: string; name: string; contactPerson: string | null; phone: string | null; email: string | null } | null;
+  related: Complaint[];
+}
+
+export interface AdminDonationRow {
+  id: string;
+  status: DonationStatus;
+  createdAt: string;
+  updatedAt: string;
+  scheduledStart: string | null;
+  collectedAt: string | null;
+  distributedAt: string | null;
+  beneficiariesHelped: number | null;
+  flaggedAt: string | null;
+  flagReason: string | null;
+  donor: { id: string; name: string; email?: string; phone?: string | null };
+  organization: { id: string; name: string } | null;
+  city: string | null;
+  itemCount: number;
+  itemsSummary: string;
+  rating: number | null;
+  openComplaints: number;
+}
+
+export interface AdminDonationDetail extends Omit<AdminDonationRow, 'rating'>, PickupInfo {
+  preferredNote: string | null;
+  statusReason: string | null;
+  items: DonationItem[];
+  pickupAddress: { line1: string; landmark: string | null; city: string; pincode: string } | null;
+  requests: { id: string; orgName: string; status: RequestStatus; rejectionReason: string | null; note: string | null; createdAt: string; respondedAt: string | null }[];
+  history: HistoryEntry[];
+  complaints: Complaint[];
+}
+
+export interface PeriodMetrics {
+  donations: { created: number; collected: number; distributed: number };
+  items: { created: number; collected: number; distributed: number };
+  repeatDonationRate: { rate: number | null; repeatDonors: number; donors: number };
+  satisfaction: { average: number | null; ratings: number; distribution: Record<'1' | '2' | '3' | '4' | '5', number> };
+  collectionTimeHours: { mean: number | null; median: number | null; donations: number };
+  responseTimeHours: { mean: number | null; median: number | null; responses: number };
+  acceptanceRate: { rate: number | null; accepted: number; rejected: number };
+  newDonors: number;
+}
+
+export interface Kpis {
+  period: { from: string; to: string; city: string | null; previous: { from: string; to: string } };
+  registered: { donors: number; ngos: { verified: number; pending: number; rejected: number; suspended: number } };
+  current: PeriodMetrics;
+  previous: PeriodMetrics;
+  generatedAt: string;
+}
+
+export interface Breakdowns {
+  itemsByCategory: { name: string; items: number; donations: number }[];
+  itemsBySubcategory: { name: string; parent: string | null; items: number }[];
+  donationsByCity: { city: string; donations: number; items: number; distributed: number }[];
+  funnel: { stage: 'requested' | 'accepted' | 'scheduled' | 'collected' | 'distributed'; count: number; ofTotal: number | null; dropOff: number | null }[];
+  topNgos: { id: string; name: string; city: string; distributed: number; items: number; avgRating: number | null }[];
+}
+
+export interface AdminCategory {
+  id: number;
+  name: string;
+  description: string | null;
+  parentId: number | null;
+  active: boolean;
+  sortOrder: number;
+  usage: { donationItems: number; donations: number; organizations: number };
+  children: AdminCategory[];
 }

@@ -98,6 +98,7 @@ export function VerificationQueue() {
                     <th scope="col" className="px-4 py-3 font-semibold">City</th>
                     <th scope="col" className="px-4 py-3 font-semibold">{status === 'pending' ? 'Submitted' : 'Updated'}</th>
                     <th scope="col" className="hidden px-4 py-3 font-semibold lg:table-cell">Contact</th>
+                    <th scope="col" className="hidden px-4 py-3 font-semibold xl:table-cell">Activity</th>
                     <th scope="col" className="px-4 py-3"><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
@@ -116,6 +117,16 @@ export function VerificationQueue() {
                       <td className="hidden px-4 py-3 lg:table-cell">
                         <p>{o.contactPerson ?? '—'}</p>
                         <p className="max-w-56 truncate text-sm text-ink-500">{o.accountEmail}</p>
+                      </td>
+                      <td className="hidden px-4 py-3 text-sm text-ink-700 xl:table-cell">
+                        {o.activity ? (
+                          <>
+                            {o.activity.requests} requests · {o.activity.distributed} distributed
+                            {o.activity.avgRating !== null && ` · ${o.activity.avgRating}★`}
+                            {o.activity.flagged > 0 && <span className="block font-semibold text-saffron-700">{o.activity.flagged} flagged</span>}
+                            {o.suspended && <span className="block font-semibold text-danger-700">Suspended</span>}
+                          </>
+                        ) : '—'}
                       </td>
                       <td className="px-4 py-3 text-right">
                         <Button size="sm" variant={status === 'pending' ? 'primary' : 'secondary'} onClick={() => update({ open: o.id }, false)} aria-label={`Review ${o.name}`}>
