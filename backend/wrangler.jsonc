@@ -1,50 +1,104 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
+  // The API Worker. Runbook: docs/DEPLOYMENT.md.
+  //   local:      npm run dev                          (top-level settings below)
+  //   preview:    npx wrangler deploy --env preview     (Worker "donation-reuse-api-preview")
+  //   production: npx wrangler deploy --env production  (Worker "donation-reuse-api")
+  //
+  // Environments do NOT inherit vars, bindings or cron triggers from the top
+  // level, so each one repeats them. Secrets (JWT_SECRET, DATA_ENCRYPTION_KEY,
+  // TWILIO_*) are never in this file: `npx wrangler secret put <NAME> --env <env>`.
+  "$schema": "../node_modules/wrangler/config-schema.json",
   "name": "donation-reuse-api",
   "main": "src/index.ts",
   // Keep in sync with the installed workerd; bump deliberately.
   "compatibility_date": "2026-11-29",
-  // Needed by the `pg` driver (TCP sockets, Buffer, etc.).
+  // The `pg` driver needs Node.js APIs (TCP sockets, Buffer, crypto).
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
-  // Hourly: pickup reminders, missed-pickup alerts, request expiry, rating nudges
-  // (src/scheduled.ts). Test locally with: npx wrangler dev --test-scheduled
+  // Hourly: pickup reminders, missed-pickup alerts, request expiry, rating
+  // nudges (src/scheduled.ts). Test locally:
+  //   curl "http://localhost:8787/cdn-cgi/local/scheduled"   (with wrangler dev --test-scheduled)
   "triggers": { "crons": ["0 * * * *"] },
 
-  // ── Local development (`npm run dev`) ──────────────────────────────────────
-  // No Hyperdrive binding here: the Worker falls back to DATABASE_URL from
-  // backend/.env, which points at your local Postgres.
-  // Non-secret defaults; .env overrides them locally.
+  // ── Local development ─────────────────────────────────────────────────────
+  // No Hyperdrive here: the Worker falls back to DATABASE_URL from backend/.env
+  // (your local Postgres). backend/.env also overrides these vars.
   "vars": {
+    "ENVIRONMENT": "development",
     "CORS_ORIGINS": "http://localhost:5173",
     "PBKDF2_ITERATIONS": "20000",
+    "ACCESS_TOKEN_TTL_SECONDS": "900",
+    "REFRESH_TOKEN_TTL_SECONDS": "86400",
     "AUTH_RATE_LIMIT_MAX": "10",
     "AUTH_RATE_LIMIT_WINDOW_SECONDS": "60",
     "WRITE_RATE_LIMIT_MAX": "60",
     "WRITE_RATE_LIMIT_WINDOW_SECONDS": "60",
-    "REQUEST_EXPIRY_DAYS": "5"
+    "PUBLIC_RATE_LIMIT_MAX": "120",
+    "PUBLIC_RATE_LIMIT_WINDOW_SECONDS": "60",
+    "LOGIN_MAX_FAILURES": "5",
+    "LOGIN_LOCK_MINUTES": "15",
+    "REQUEST_EXPIRY_DAYS": "5",
+    "SMS_PROVIDER": "console",
+    "OTP_DEV_ECHO": "true",
+    "EMAIL_NOTIFICATIONS": "false"
   },
 
-  // ── Production (`npm run deploy` → wrangler deploy --env production) ───────
   "env": {
+    // ── Production ──────────────────────────────────────────────────────────
     "production": {
       "name": "donation-reuse-api",
       "vars": {
-        // Replace with your Cloudflare Pages URL(s), comma-separated.
-        "CORS_ORIGINS": "https://donation-reuse.pages.dev",
+        "ENVIRONMENT": "production",
+        // Your website's exact origin(s), comma-separated (DEPLOYMENT.md step 8).
+        "CORS_ORIGINS": "https://donation-reuse-web.REPLACE_WITH_YOUR_SUBDOMAIN.workers.dev",
         "PBKDF2_ITERATIONS": "20000",
+        "ACCESS_TOKEN_TTL_SECONDS": "900",
+        "REFRESH_TOKEN_TTL_SECONDS": "86400",
         "AUTH_RATE_LIMIT_MAX": "10",
         "AUTH_RATE_LIMIT_WINDOW_SECONDS": "60",
         "WRITE_RATE_LIMIT_MAX": "60",
         "WRITE_RATE_LIMIT_WINDOW_SECONDS": "60",
-        "REQUEST_EXPIRY_DAYS": "5"
+        "PUBLIC_RATE_LIMIT_MAX": "120",
+        "PUBLIC_RATE_LIMIT_WINDOW_SECONDS": "60",
+        "LOGIN_MAX_FAILURES": "5",
+        "LOGIN_LOCK_MINUTES": "15",
+        "REQUEST_EXPIRY_DAYS": "5",
+        // Real SMS needs SMS_PROVIDER "twilio" plus TWILIO_* secrets (paid).
+        // With "console" the code is logged (last digits only) and never shown.
+        "SMS_PROVIDER": "console",
+        "OTP_DEV_ECHO": "false",
+        "EMAIL_NOTIFICATIONS": "false"
       },
       "triggers": { "crons": ["0 * * * *"] },
-      // Create with: npx wrangler hyperdrive create donation-reuse-db --connection-string="<Neon URL>"
-      // then paste the returned id here. JWT_SECRET is set with `wrangler secret put JWT_SECRET --env production`.
-      "hyperdrive": [
-        { "binding": "HYPERDRIVE", "id": "REPLACE_WITH_HYPERDRIVE_ID" }
-      ]
+      // npx wrangler hyperdrive create donation-reuse-db --connection-string="<Neon DIRECT URL>"
+      // then paste the printed id here (an id is not a secret).
+      "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "REPLACE_WITH_PRODUCTION_HYPERDRIVE_ID" }]
+    },
+
+    // ── Preview (optional: a staging copy on its own Neon branch) ──────────
+    "preview": {
+      "name": "donation-reuse-api-preview",
+      "vars": {
+        "ENVIRONMENT": "preview",
+        "CORS_ORIGINS": "https://donation-reuse-web-preview.REPLACE_WITH_YOUR_SUBDOMAIN.workers.dev",
+        "PBKDF2_ITERATIONS": "20000",
+        "ACCESS_TOKEN_TTL_SECONDS": "900",
+        "REFRESH_TOKEN_TTL_SECONDS": "86400",
+        "AUTH_RATE_LIMIT_MAX": "10",
+        "AUTH_RATE_LIMIT_WINDOW_SECONDS": "60",
+        "WRITE_RATE_LIMIT_MAX": "60",
+        "WRITE_RATE_LIMIT_WINDOW_SECONDS": "60",
+        "PUBLIC_RATE_LIMIT_MAX": "120",
+        "PUBLIC_RATE_LIMIT_WINDOW_SECONDS": "60",
+        "LOGIN_MAX_FAILURES": "5",
+        "LOGIN_LOCK_MINUTES": "15",
+        "REQUEST_EXPIRY_DAYS": "5",
+        "SMS_PROVIDER": "console",
+        "OTP_DEV_ECHO": "false",
+        "EMAIL_NOTIFICATIONS": "false"
+      },
+      "triggers": { "crons": ["0 * * * *"] },
+      "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "REPLACE_WITH_PREVIEW_HYPERDRIVE_ID" }]
     }
   }
 }
