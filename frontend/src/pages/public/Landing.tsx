@@ -34,7 +34,12 @@ function Hero() {
       <div className="mx-auto grid max-w-page items-center gap-10 px-4 pb-14 pt-10 sm:px-6 lg:px-10 sm:pt-14 lg:grid-cols-[1.05fr_1fr] lg:gap-6 lg:pb-20">
         <div className="animate-slide-up">
           <p className="inline-flex items-center gap-2 rounded-full bg-cream-50 px-3.5 py-1.5 text-sm font-semibold text-forest-800 shadow-soft ring-1 ring-forest-100">
-            <span className="size-2 rounded-full bg-terracotta-500" aria-hidden /> Free doorstep pickup · Verified NGOs only
+            {/* "Live" dot: a soft ripple; stays still when the visitor prefers reduced motion. */}
+            <span className="relative flex size-2" aria-hidden>
+              <span className="absolute inline-flex size-full rounded-full bg-terracotta-500 opacity-75 motion-safe:animate-ping" />
+              <span className="relative inline-flex size-2 rounded-full bg-terracotta-500" />
+            </span>{' '}
+            Free doorstep pickup · Verified NGOs only
           </p>
           <h1 className="mt-5 text-4xl font-semibold leading-[1.08] sm:text-5xl lg:text-6xl">
             Give your unused things a <em className="font-semibold text-forest-700 not-italic">second home</em>.
