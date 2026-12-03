@@ -9,6 +9,7 @@ import '@fontsource-variable/inter/wght.css';
 import '@fontsource-variable/fraunces/wght.css';
 import './index.css';
 import { notifyPermission, registerServiceWorker } from './lib/browserNotify';
+import { WakeUpNotice } from './components/WakeUpNotice';
 
 // Notifications already allowed on an earlier visit: register the service worker now.
 if (notifyPermission() === 'granted') void registerServiceWorker();
@@ -20,6 +21,7 @@ createRoot(document.getElementById('root')!).render(
         <AuthProvider>
           <App />
         </AuthProvider>
+        <WakeUpNotice />
       </ToastProvider>
     </BrowserRouter>
   </StrictMode>,

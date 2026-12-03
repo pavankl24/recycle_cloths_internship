@@ -94,7 +94,31 @@ async function currentToken(): Promise<string | null> {
   return accessToken() ?? (refreshToken() ? refreshAccessToken() : null);
 }
 
+// ── Slow-request signal (cold starts) ───────────────────────────────────────
+// After a quiet period the free database is asleep and the first requests take
+// a few seconds. <WakeUpNotice> shows a friendly message while any request has
+// been pending longer than SLOW_MS.
+const SLOW_MS = 2500;
+let slowCount = 0;
+const slowListeners = new Set<() => void>();
+const setSlow = (delta: number) => {
+  slowCount += delta;
+  slowListeners.forEach((l) => l());
+};
+export const slowRequests = {
+  subscribe(listener: () => void) {
+    slowListeners.add(listener);
+    return () => slowListeners.delete(listener);
+  },
+  count: () => slowCount,
+};
+
 async function send(path: string, init: { method?: string; body?: unknown }, token: string | null): Promise<Response> {
+  let slow = false;
+  const timer = setTimeout(() => {
+    slow = true;
+    setSlow(1);
+  }, SLOW_MS);
   try {
     return await fetch(`${BASE_URL}${path}`, {
       method: init.method ?? 'GET',
@@ -106,6 +130,9 @@ async function send(path: string, init: { method?: string; body?: unknown }, tok
     });
   } catch {
     throw NETWORK();
+  } finally {
+    clearTimeout(timer);
+    if (slow) setSlow(-1);
   }
 }
 

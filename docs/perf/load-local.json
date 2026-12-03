@@ -1,0 +1,61 @@
+{
+  "label": "local",
+  "at": "2026-12-03T18:02:07.078Z",
+  "api": "http://localhost:8788",
+  "results": [
+    {
+      "scenario": "Login",
+      "request": "POST /auth/login",
+      "connections": 10,
+      "durationSeconds": 20,
+      "requests": 702,
+      "requestsPerSecond": 35.1,
+      "latencyMs": {
+        "p50": 282,
+        "p90": 327,
+        "p97_5": 362,
+        "p99": 379,
+        "max": 433
+      },
+      "non2xx": 0,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "scenario": "NGO directory search",
+      "request": "GET /organizations",
+      "connections": 10,
+      "durationSeconds": 20,
+      "requests": 2222,
+      "requestsPerSecond": 111.1,
+      "latencyMs": {
+        "p50": 82,
+        "p90": 104,
+        "p97_5": 194,
+        "p99": 207,
+        "max": 260
+      },
+      "non2xx": 0,
+      "errors": 0,
+      "timeouts": 0
+    },
+    {
+      "scenario": "Create donation (draft)",
+      "request": "POST /donations",
+      "connections": 10,
+      "durationSeconds": 20,
+      "requests": 1229,
+      "requestsPerSecond": 61.45,
+      "latencyMs": {
+        "p50": 138,
+        "p90": 251,
+        "p97_5": 311,
+        "p99": 352,
+        "max": 440
+      },
+      "non2xx": 0,
+      "errors": 0,
+      "timeouts": 0
+    }
+  ]
+}
