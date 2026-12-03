@@ -19,3 +19,4 @@ export { Tabs, tabPanelProps, useTabsId, type TabItem } from './Tabs';
 export { Textarea } from './Textarea';
 export { ToastProvider, useToast } from './Toast';
 export { Timeline, type TimelineItem, type TimelineTone } from './Timeline';
+export { WheelPicker, type WheelPickerProps } from './WheelPicker';

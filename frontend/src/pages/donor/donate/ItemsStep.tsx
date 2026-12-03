@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { BoxIcon, PlusIcon, TrashIcon } from '../../../components/icons';
-import { Button, Card, Input, Select, type SelectOption } from '../../../components/ui';
+import { Button, Card, Input, Select, WheelPicker, type SelectOption } from '../../../components/ui';
 import { conditionLabel, type CategoryNode, type DonationItem, type DonationItemInput, type ItemCondition } from '../../../types';
 
 export const MAX_ROWS = 20;
@@ -76,10 +76,6 @@ export function ItemsStep({
 
   const update = (key: string, patch: Partial<ItemRow>) => onChange(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const remove = (key: string) => onChange(rows.length > 1 ? rows.filter((r) => r.key !== key) : [emptyRow()]);
-  const bump = (r: ItemRow, by: number) => {
-    const q = Math.min(MAX_QTY, Math.max(1, (Number(r.quantity) || 0) + by));
-    update(r.key, { quantity: String(q) });
-  };
 
   const total = rows.reduce((s, r) => s + (Number(r.quantity) > 0 ? Number(r.quantity) : 0), 0);
   const summary = rows.filter((r) => r.categoryId && Number(r.quantity) > 0);
@@ -116,26 +112,15 @@ export function ItemsStep({
                     className="sm:col-span-2"
                   />
                   <div>
-                    <Input
+                    <WheelPicker
                       label="How many?"
+                      ariaLabel={`How many of item ${i + 1}`}
                       required
-                      type="number"
-                      inputMode="numeric"
                       min={1}
                       max={MAX_QTY}
-                      value={r.quantity}
-                      onChange={(e) => update(r.key, { quantity: e.target.value })}
+                      value={Number(r.quantity) || 1}
+                      onChange={(n) => update(r.key, { quantity: String(n) })}
                       error={errors[`items.${i}.quantity`]}
-                      leading={
-                        <button type="button" onClick={() => bump(r, -1)} className="pointer-events-auto -ml-1 grid size-9 place-items-center rounded-lg text-xl font-bold text-forest-800 hover:bg-forest-50" aria-label={`One less of item ${i + 1}`}>
-                          −
-                        </button>
-                      }
-                      trailing={
-                        <button type="button" onClick={() => bump(r, 1)} className="pointer-events-auto -mr-1 grid size-9 place-items-center rounded-lg text-xl font-bold text-forest-800 hover:bg-forest-50" aria-label={`One more of item ${i + 1}`}>
-                          +
-                        </button>
-                      }
                     />
                   </div>
                   <Select
