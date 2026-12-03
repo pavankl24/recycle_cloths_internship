@@ -1,0 +1,159 @@
+# CI: every push and pull request runs install, typecheck, lint, the secret
+# scan, the backend tests (against a real Postgres) and the frontend build.
+# A push to main that passes all of that is deployed to Cloudflare.
+# Setup (repository secrets and variables): docs/DEPLOYMENT.md, step 10.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Typecheck, lint, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        # Neon's default major version.
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: donation_reuse
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Throwaway database inside this job only.
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/donation_reuse
+      ENVIRONMENT: development
+      ADMIN_EMAIL: ci-admin@example.test
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the secret scan reads the full history
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Generate per-run test secrets
+        run: |
+          jwt=$(openssl rand -base64 48 | tr -d '\n')
+          key=$(openssl rand -base64 32 | tr -d '\n')
+          admin=$(openssl rand -base64 24 | tr -d '\n')
+          echo "::add-mask::$jwt"
+          echo "::add-mask::$key"
+          echo "::add-mask::$admin"
+          {
+            echo "JWT_SECRET=$jwt"
+            echo "DATA_ENCRYPTION_KEY=$key"
+            echo "ADMIN_PASSWORD=$admin"
+          } >> "$GITHUB_ENV"
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Secret scan (tree and history)
+        run: node scripts/check-secrets.mjs --self-test && npm run check:secrets
+
+      - name: Migrate and seed the test database
+        run: |
+          npm run db:migrate
+          npm run db:seed
+
+      - name: Backend tests
+        run: npm test
+
+      - name: Frontend build
+        run: npm run build
+
+  deploy:
+    name: Deploy to Cloudflare
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - name: Check deployment settings
+        id: cfg
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$ACCOUNT" ] || [ -z "$API_URL" ]; then
+            echo "::notice::Deployment skipped: set the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets and the API_URL variable (docs/DEPLOYMENT.md step 10)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.cfg.outputs.ready == 'true'
+
+      - uses: actions/setup-node@v7
+        if: steps.cfg.outputs.ready == 'true'
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        if: steps.cfg.outputs.ready == 'true'
+        run: npm ci
+
+      - name: Deploy API Worker
+        if: steps.cfg.outputs.ready == 'true'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: backend
+          command: deploy --env production --var APP_VERSION:${{ github.sha }}
+
+      - name: Build website
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          VITE_API_URL: ${{ vars.API_URL }}
+          VITE_SITE_URL: ${{ vars.SITE_URL }}
+        run: npm run build
+
+      - name: Deploy website
+        if: steps.cfg.outputs.ready == 'true'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: frontend
+          command: deploy --env production
+
+      - name: Smoke check
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-delay 3 --retry-all-errors "$API_URL/health/live"
+          echo
+          # /health also wakes the database; a cold Neon start can take a few seconds.
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors "$API_URL/health"
