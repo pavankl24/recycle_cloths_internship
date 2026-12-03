@@ -7,6 +7,9 @@
   // Needed by the `pg` driver (TCP sockets, Buffer, etc.).
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // Every 15 minutes: expire donation requests the NGO did not answer in time
+  // (src/scheduled.ts). Test locally with: npx wrangler dev --test-scheduled
+  "triggers": { "crons": ["*/15 * * * *"] },
 
   // ── Local development (`npm run dev`) ──────────────────────────────────────
   // No Hyperdrive binding here: the Worker falls back to DATABASE_URL from
@@ -19,7 +22,8 @@
     "AUTH_RATE_LIMIT_MAX": "10",
     "AUTH_RATE_LIMIT_WINDOW_SECONDS": "60",
     "WRITE_RATE_LIMIT_MAX": "60",
-    "WRITE_RATE_LIMIT_WINDOW_SECONDS": "60"
+    "WRITE_RATE_LIMIT_WINDOW_SECONDS": "60",
+    "REQUEST_EXPIRY_DAYS": "5"
   },
 
   // ── Production (`npm run deploy` → wrangler deploy --env production) ───────
@@ -34,8 +38,10 @@
         "AUTH_RATE_LIMIT_MAX": "10",
         "AUTH_RATE_LIMIT_WINDOW_SECONDS": "60",
         "WRITE_RATE_LIMIT_MAX": "60",
-        "WRITE_RATE_LIMIT_WINDOW_SECONDS": "60"
+        "WRITE_RATE_LIMIT_WINDOW_SECONDS": "60",
+        "REQUEST_EXPIRY_DAYS": "5"
       },
+      "triggers": { "crons": ["*/15 * * * *"] },
       // Create with: npx wrangler hyperdrive create donation-reuse-db --connection-string="<Neon URL>"
       // then paste the returned id here. JWT_SECRET is set with `wrangler secret put JWT_SECRET --env production`.
       "hyperdrive": [

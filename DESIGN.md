@@ -128,11 +128,21 @@ Every text pair is ≥ 4.5:1. Status is never shown by colour alone: badges alwa
 | `Pagination` | Windowed page numbers; "Page x of y" on phones |
 | `ChoiceChips`, `TagInput` | Multi-select chips (real checkboxes underneath) and free-text tags |
 | `Alert` | Inline error, info, success and warning boxes |
+| `Timeline` | Vertical timeline (oldest first) with a coloured dot per entry, time, actor and an optional quoted reason. Renders an ordered list |
+
+Donation-specific pieces live in `components/donations/shared.tsx`:
+
+- **`DonationStatusBadge`:** one colour per status, used everywhere. Draft is neutral, Waiting for NGO is saffron, Accepted is green, Declined is red, No response is terracotta and Cancelled is neutral.
+- **`RequestStatusBadge`:** the same colours for the NGO's view of a request.
+- **`ItemList`:** quantity pill, category path, condition and notes.
+- **`DonationTimeline`:** maps `status_history` onto `Timeline`, showing "You", the organization's name or "Automatic" as the actor.
+- **`ReasonDialog`:** a modal with a reason or note field (required or optional) that stays open when the request fails.
 
 The layout components live in `components/layout`:
 
 - **`AppShell`:** sidebar at 1024px and up, top bar with the notification bell and user menu, and a
-  bottom tab bar below 1024px.
+  bottom tab bar below 1024px. The tab bar holds four items; the sidebar's other links (marked
+  `desktopOnly`) move into the user menu on phones.
 - **`PublicLayout`:** sticky header and forest-green footer.
 - **`Popover`**, **`NotificationBell`**, **`UserMenu`**.
 

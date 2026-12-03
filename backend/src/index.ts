@@ -8,12 +8,15 @@ import { addressRoutes } from './routes/addresses';
 import { adminRoutes } from './routes/admin';
 import { authRoutes } from './routes/auth';
 import { dashboardRoutes } from './routes/dashboards';
+import { donationRoutes } from './routes/donations';
 import { donorRoutes } from './routes/donor';
 import { healthRoutes } from './routes/health';
+import { ngoRoutes } from './routes/ngo';
 import { notificationRoutes } from './routes/notifications';
 import { organizationRoutes } from './routes/organizations';
 import { publicRoutes } from './routes/public';
 import { usersRoutes } from './routes/users';
+import { runScheduled } from './scheduled';
 import type { AppEnv } from './types';
 
 const app = new Hono<AppEnv>();
@@ -45,9 +48,16 @@ app.route('/addresses', addressRoutes);
 app.route('/organizations', organizationRoutes);
 app.route('/admin', adminRoutes);
 app.route('/notifications', notificationRoutes);
+// Phase 3
+app.route('/donations', donationRoutes);
+app.route('/ngo', ngoRoutes);
 app.route('/', publicRoutes); // /categories, /stats/public
 
 app.onError(onError);
 app.notFound(notFound);
 
-export default app;
+export default {
+  fetch: app.fetch,
+  // Cron Trigger (wrangler.jsonc "triggers"): expires overdue donation requests.
+  scheduled: runScheduled,
+} satisfies ExportedHandler<AppEnv['Bindings']>;

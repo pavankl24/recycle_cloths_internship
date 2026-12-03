@@ -91,3 +91,15 @@ export const ClockIcon = (p: IconProps) => (
 export const MenuIcon = (p: IconProps) => (
   <Icon {...p}><path d="M4 7h16M4 12h16M4 17h16" /></Icon>
 );
+export const GiftIcon = (p: IconProps) => (
+  <Icon {...p}><rect x="3.5" y="8" width="17" height="4" rx="1" /><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8M12 8v13M12 8S10.5 3.5 8 4.5 9 8 12 8Zm0 0s1.5-4.5 4-3.5S15 8 12 8Z" /></Icon>
+);
+export const BoxIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5Z" /><path d="m3.5 7.5 8.5 4.5 8.5-4.5M12 12v9" /></Icon>
+);
+export const InboxIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M3.5 13.5 6 5h12l2.5 8.5V19a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1Z" /><path d="M3.5 13.5H8l1.5 2.5h5l1.5-2.5h4.5" /></Icon>
+);
+export const XIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M6 6l12 12M18 6 6 18" /></Icon>
+);

@@ -1,9 +1,18 @@
 import { Link } from 'react-router';
 import { useAuth } from '../../auth/AuthContext';
-import { LogoutIcon, UserIcon } from '../icons';
+import { LogoutIcon, PinIcon, SearchIcon, ShieldIcon, UserIcon } from '../icons';
 import { Popover } from './Popover';
 
 const roleLabel = { donor: 'Donor', ngo: 'Organization', admin: 'Admin' } as const;
+
+const EXTRA_LINKS = {
+  donor: [
+    { to: '/donor/addresses', label: 'My addresses', icon: PinIcon },
+    { to: '/organizations', label: 'Find NGOs', icon: SearchIcon },
+  ],
+  ngo: [{ to: '/ngo/status', label: 'Verification', icon: ShieldIcon }],
+  admin: [],
+};
 
 export const initials = (name: string) =>
   name
@@ -42,6 +51,12 @@ export function UserMenu() {
             <Link to={profilePath} onClick={close} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-base hover:bg-cream-200">
               <UserIcon /> {user.role === 'donor' ? 'My profile' : 'Account settings'}
             </Link>
+            {/* Pages that don't fit in the phone tab bar. */}
+            {EXTRA_LINKS[user.role].map((l) => (
+              <Link key={l.to} to={l.to} onClick={close} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-base hover:bg-cream-200 lg:hidden">
+                <l.icon /> {l.label}
+              </Link>
+            ))}
             <button
               type="button"
               onClick={() => {

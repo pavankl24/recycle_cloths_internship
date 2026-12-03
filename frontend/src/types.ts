@@ -193,3 +193,135 @@ export const homePath: Record<Role, string> = {
   ngo: '/ngo',
   admin: '/admin',
 };
+
+// ── Phase 3: donations ──────────────────────────────────────────────────────
+
+export type DonationStatus = 'DRAFT' | 'REQUESTED' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED' | 'EXPIRED';
+export type ItemCondition = 'new' | 'like_new' | 'good' | 'fair';
+export type RequestStatus = 'pending' | 'accepted' | 'rejected' | 'expired' | 'cancelled';
+
+export const conditionLabel: Record<ItemCondition, string> = {
+  new: 'New',
+  like_new: 'Like new',
+  good: 'Good',
+  fair: 'Fair (usable)',
+};
+
+export interface DonationItem {
+  id: string;
+  categoryId: number;
+  categoryName: string;
+  parentName: string | null;
+  quantity: number;
+  condition: ItemCondition;
+  notes: string | null;
+}
+
+export interface DonationItemInput {
+  categoryId: number;
+  quantity: number;
+  condition: ItemCondition;
+  notes: string | null;
+}
+
+export interface DonationInput {
+  items: DonationItemInput[];
+  pickupAddressId: string | null;
+  preferredNote: string | null;
+}
+
+export interface OrgSummary {
+  id: string;
+  name: string;
+  type: OrgType;
+  city: string;
+}
+
+export interface DonationListItem {
+  id: string;
+  status: DonationStatus;
+  statusReason: string | null;
+  itemCount: number;
+  categories: string[];
+  pickupCity: string | null;
+  organization: OrgSummary | null;
+  createdAt: string;
+  updatedAt: string;
+  expiresAt: string | null;
+}
+
+export interface HistoryEntry {
+  id: number;
+  fromStatus: DonationStatus | null;
+  toStatus: DonationStatus;
+  reason: string | null;
+  createdAt: string;
+  actor: 'donor' | 'ngo' | 'admin' | 'system';
+  actorName: string | null;
+}
+
+export interface DonationRequestEntry {
+  id: string;
+  organization: { id: string; name: string };
+  status: RequestStatus;
+  note: string | null;
+  rejectionReason: string | null;
+  createdAt: string;
+  respondedAt: string | null;
+}
+
+export interface DonationDetail {
+  id: string;
+  status: DonationStatus;
+  statusReason: string | null;
+  preferredNote: string | null;
+  createdAt: string;
+  updatedAt: string;
+  expiresAt: string | null;
+  respondedAt: string | null;
+  items: DonationItem[];
+  pickupAddress: Address | null;
+  organization: (OrgSummary & { serviceCities: string[]; description: string | null; website: string | null }) | null;
+  history: HistoryEntry[];
+  requests: DonationRequestEntry[];
+  actions: { edit: boolean; delete: boolean; request: boolean; cancel: boolean; cancelReasonRequired: boolean };
+}
+
+export interface DonationPage extends Page<DonationListItem> {
+  counts: Partial<Record<DonationStatus, number>>;
+}
+
+export interface OrgSuggestion extends PublicOrg {
+  homeCity: boolean;
+  matchedCategories: string[];
+  matchReason: string;
+}
+
+export interface NgoRequestListItem {
+  donationId: string;
+  requestStatus: RequestStatus;
+  donorFirstName: string;
+  area: { city: string; pincode: string } | null;
+  itemCount: number;
+  categories: string[];
+  requestedAt: string;
+  respondedAt: string | null;
+  expiresAt: string | null;
+}
+
+export interface NgoRequestDetail extends NgoRequestListItem {
+  items: DonationItem[];
+  preferredNote: string | null;
+  responseNote: string | null;
+  rejectionReason: string | null;
+  contact: {
+    donorName: string;
+    phone: string | null;
+    address: { line1: string; landmark: string | null; city: string; pincode: string; lat: number | null; lng: number | null } | null;
+  } | null;
+  history: HistoryEntry[];
+}
+
+export interface NgoRequestPage extends Page<NgoRequestListItem> {
+  counts: Record<RequestStatus, number>;
+}

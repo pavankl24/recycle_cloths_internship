@@ -1,22 +1,26 @@
+import { Link } from 'react-router';
 import { useAuth } from '../../auth/AuthContext';
 import { PinIcon } from '../../components/icons';
 import { EmptyDonationsArt } from '../../components/illustrations';
 import { PageHeader } from '../../components/PageHeader';
 import { SetupNudge } from '../../components/SetupNudge';
 import { Alert, ButtonLink, Card, EmptyState, SkeletonCard, StatusBadge } from '../../components/ui';
+import { useFetch } from '../../hooks/useFetch';
 import { useDocumentTitle } from '../../hooks/useMisc';
-import { orgTypeLabel } from '../../types';
+import { orgTypeLabel, type NgoRequestPage } from '../../types';
 import { OrgStatusBanner } from './OrgStatusBanner';
+import { RequestCard } from './RequestsInbox';
 import { useMyOrg } from './useMyOrg';
 
 export function NgoHome() {
   useDocumentTitle('Home');
   const { user } = useAuth();
   const { org, loading, error } = useMyOrg();
+  const requests = useFetch<NgoRequestPage>(org ? '/ngo/requests?status=pending&pageSize=3' : null);
 
   return (
     <>
-      <PageHeader eyebrow="Namaste," title={`${user?.name.split(' ')[0] ?? 'Friend'} 👋`} description="Manage your organization and, soon, the donations coming your way." />
+      <PageHeader eyebrow="Namaste," title={`${user?.name.split(' ')[0] ?? 'Friend'} 👋`} description="Manage your organization and the donations coming your way." />
       {loading ? (
         <SkeletonCard lines={3} />
       ) : error ? (
@@ -56,16 +60,35 @@ export function NgoHome() {
               </div>
             </Card>
           )}
-          <h2 className="mb-4 font-display text-2xl font-semibold">Donation requests</h2>
-          <EmptyState
-            illustration={<EmptyDonationsArt />}
-            title="No donation requests yet"
-            description={
-              org?.verificationStatus === 'verified'
-                ? 'When donors choose you, their requests will appear here to accept and schedule.'
-                : 'Once you’re verified, donors can choose you and their requests will appear here.'
-            }
-          />
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <h2 className="font-display text-2xl font-semibold">New donation requests</h2>
+            {org && (
+              <Link to="/ngo/requests" className="font-semibold text-forest-700 underline underline-offset-4">
+                All requests
+              </Link>
+            )}
+          </div>
+          {org && requests.loading && !requests.data ? (
+            <SkeletonCard lines={2} />
+          ) : requests.data && requests.data.items.length > 0 ? (
+            <ul className="grid gap-4">
+              {requests.data.items.map((r) => (
+                <li key={r.donationId}>
+                  <RequestCard r={r} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              illustration={<EmptyDonationsArt />}
+              title="No new requests"
+              description={
+                org?.verificationStatus === 'verified'
+                  ? 'When donors choose you, their requests appear here to accept or decline.'
+                  : 'Once you’re verified, donors can choose you and their requests will appear here.'
+              }
+            />
+          )}
         </>
       )}
     </>

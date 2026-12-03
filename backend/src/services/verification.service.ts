@@ -41,7 +41,9 @@ export async function queue(db: Db, q: AdminListQuery) {
 export async function detail(db: Db, id: string) {
   const organization = await repo.findById(db, id);
   if (!organization) throw errors.notFound('Organization not found.');
-  const [account, history] = await Promise.all([repo.accountForOrg(db, id), repo.history(db, id)]);
+  // Sequential: one pg client runs one query at a time.
+  const account = await repo.accountForOrg(db, id);
+  const history = await repo.history(db, id);
   return { organization, account, history };
 }
 

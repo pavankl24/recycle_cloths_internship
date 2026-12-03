@@ -1,21 +1,24 @@
 import { Link } from 'react-router';
 import { useAuth } from '../../auth/AuthContext';
-import { ChevronRightIcon, PinIcon, SearchIcon, UserIcon } from '../../components/icons';
+import { ChevronRightIcon, GiftIcon, PinIcon, SearchIcon, UserIcon } from '../../components/icons';
 import { EmptyDonationsArt } from '../../components/illustrations';
 import { PageHeader } from '../../components/PageHeader';
 import { SetupNudge } from '../../components/SetupNudge';
-import { ButtonLink, Card, EmptyState, Skeleton } from '../../components/ui';
+import { ButtonLink, Card, EmptyState, Skeleton, SkeletonCard } from '../../components/ui';
 import { useFetch } from '../../hooks/useFetch';
 import { useDocumentTitle } from '../../hooks/useMisc';
-import type { DonorProfile } from '../../types';
+import type { DonationPage, DonorProfile } from '../../types';
+import { DonationCard } from './MyDonations';
 
 export function DonorHome() {
   useDocumentTitle('Home');
   const { user } = useAuth();
   const { data, loading } = useFetch<{ profile: DonorProfile }>('/donor/profile');
+  const { data: recent, loading: recentLoading } = useFetch<DonationPage>('/donations?pageSize=3');
   const profile = data?.profile;
 
   const quick = [
+    { to: '/donor/donate', icon: GiftIcon, title: 'Donate items', text: 'List items, choose an NGO' },
     { to: '/donor/addresses', icon: PinIcon, title: 'Pickup addresses', text: profile ? `${profile.addressCount} saved` : 'Where we collect from' },
     { to: '/organizations', icon: SearchIcon, title: 'Find NGOs', text: 'Browse verified organizations' },
     { to: '/donor/profile', icon: UserIcon, title: 'My profile', text: 'Name, mobile, password' },
@@ -50,7 +53,7 @@ export function DonorHome() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-lg font-semibold text-terracotta-700">Add a pickup address</p>
-              <p className="text-base text-ink-700">You’ll need one before scheduling your first pickup.</p>
+              <p className="text-base text-ink-700">You’ll need one before sending your first donation.</p>
             </div>
             <ButtonLink to="/donor/addresses" variant="accent" size="sm">
               Add address
@@ -59,7 +62,7 @@ export function DonorHome() {
         )}
       </Card>
 
-      <section aria-label="Quick links" className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <section aria-label="Quick links" className="mb-8 grid gap-4 sm:grid-cols-2">
         {quick.map((q) => (
           <Link key={q.to} to={q.to} className="group rounded-2xl">
             <Card interactive className="flex h-full items-center gap-4">
@@ -76,13 +79,32 @@ export function DonorHome() {
         ))}
       </section>
 
-      <h2 className="mb-4 font-display text-2xl font-semibold">My donations</h2>
-      <EmptyState
-        illustration={<EmptyDonationsArt />}
-        title="No donations yet"
-        description="Soon you’ll be able to list items and schedule a free pickup right here. Meanwhile, explore the organizations near you."
-        action={<ButtonLink to="/organizations">Browse organizations</ButtonLink>}
-      />
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <h2 className="font-display text-2xl font-semibold">My donations</h2>
+        {recent && recent.total > 0 && (
+          <Link to="/donor/donations" className="font-semibold text-forest-700 underline underline-offset-4">
+            See all {recent.total}
+          </Link>
+        )}
+      </div>
+      {recentLoading && !recent ? (
+        <SkeletonCard lines={2} />
+      ) : recent && recent.items.length > 0 ? (
+        <ul className="grid gap-4">
+          {recent.items.map((d) => (
+            <li key={d.id}>
+              <DonationCard d={d} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EmptyState
+          illustration={<EmptyDonationsArt />}
+          title="No donations yet"
+          description="List the clothes and household items you’d like to give and choose a verified organization near you. Pickup is free."
+          action={<ButtonLink to="/donor/donate" icon={<GiftIcon size={20} />}>Donate items</ButtonLink>}
+        />
+      )}
     </>
   );
 }

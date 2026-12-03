@@ -11,6 +11,10 @@ What's built so far:
 - **Phase 2:** a redesigned UI and design system (see [DESIGN.md](DESIGN.md)); the donor profile
   and address book; NGO onboarding with an autosaving wizard; admin verification with an audit
   trail; in-app notifications; and a public directory of verified organizations.
+- **Phase 3:** donations. Donors list items in a 4-step "Donate" wizard (saved as a draft), choose
+  a verified NGO from ranked suggestions and send a request. The NGO accepts or declines from its
+  inbox. Every status change goes through **one state machine** that writes `status_history` and
+  notifies the other party. Unanswered requests expire after 5 days through a Cron Trigger.
 
 Everything runs on free tiers (Cloudflare Workers + Pages, Neon Postgres, Hyperdrive).
 
@@ -29,7 +33,8 @@ Everything runs on free tiers (Cloudflare Workers + Pages, Neon Postgres, Hyperd
 - [Deployment plan (Cloudflare + Neon + Hyperdrive)](#deployment-plan-cloudflare--neon--hyperdrive)
 - [Assumptions](#assumptions)
 - [Assumptions (Phase 2)](#assumptions-phase-2)
-- [Phase 3 and later](#phase-3-and-later)
+- [Assumptions (Phase 3)](#assumptions-phase-3)
+- [Phase 4 and later](#phase-4-and-later)
 - Design system → [DESIGN.md](DESIGN.md)
 
 ---
@@ -56,15 +61,18 @@ Everything runs on free tiers (Cloudflare Workers + Pages, Neon Postgres, Hyperd
 │   ├── wrangler.jsonc      # dev config + "production" env with the Hyperdrive binding
 │   ├── .env.example        # copy to .env for local dev (wrangler + scripts read it)
 │   ├── scripts/            # migrate.ts, seed.ts, demo-data.ts (run with Node via tsx)
+│   ├── tests/              # vitest: donation state machine against a real Postgres
 │   └── src/
 │       ├── index.ts        # app assembly: middleware order + route mounting
+│       ├── scheduled.ts    # Cron Trigger: expires unanswered donation requests
 │       ├── config.ts       # env → validated, typed config
 │       ├── types.ts        # bindings, auth claims, Hono context types
 │       ├── db/             # pg client + repositories (users, addresses, organizations, notifications, stats)
 │       ├── middleware/     # auth/requireRole, rate limits, config/db context, error handler
 │       ├── routes/         # HTTP layer only: auth, users, donor, addresses, organizations, admin, notifications, public
 │       ├── schemas/        # zod request schemas
-│       ├── services/       # business rules (auth, addresses, organizations, verification…)
+│       ├── services/       # business rules (auth, addresses, organizations, verification,
+│       │                   #   donationStateMachine: the only place donation status changes)
 │       └── lib/            # password hashing, errors, validation helpers
 ├── DESIGN.md               # colours, fonts, spacing, components
 └── frontend/               # React SPA
@@ -172,7 +180,8 @@ Run from the repository root:
 | `npm run db:migrate`  | Applies new files from `db/migrations/`                        |
 | `npm run db:seed`     | Creates the admin, item categories and (with `DEMO_PASSWORD`) demo NGOs and donors |
 | `npm run db:setup`    | Migrate, then seed                                             |
-| `npm run typecheck`   | Type-checks backend (worker + scripts) and frontend            |
+| `npm run typecheck`   | Type-checks backend (worker, scripts, tests) and frontend      |
+| `npm test`            | Runs the backend vitest suite (state machine) against the local database in `backend/.env`. Run `npm run db:setup` first; tests create and delete their own users |
 | `npm run build`       | Production build of the frontend into `frontend/dist`          |
 
 ---
@@ -217,6 +226,64 @@ Write routes (POST/PUT/PATCH/DELETE) are rate-limited per user (default 60 per m
 | PATCH | `/notifications/read-all` | any | Marks all of your notifications read |
 | POST | `/users/me/phone/send-otp` | any | Sends a 6-digit code to the account's mobile. Returns `{ sentTo (masked), expiresInSeconds, resendInSeconds, devCode? }`, where `devCode` appears only in local dev mode |
 | POST | `/users/me/phone/verify` | any | `{ code }`; on success returns the user with `phoneVerified: true` |
+
+### Phase 3 endpoints: donations
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| POST | `/donations` | donor | Create a `DRAFT`: `{ items: [{ categoryId, quantity (1–500), condition: new\|like_new\|good\|fair, notes? }], pickupAddressId?, preferredNote? }`. 1–20 item rows, no two rows with the same category + condition, active categories only, and the address must be your own |
+| GET | `/donations` | donor | Own donations, newest change first. `?status=&page=&pageSize=`; includes per-status `counts` |
+| GET | `/donations/:id` | donor (owner) | Items, pickup address, the organization's **public** fields, `history` (status timeline), `requests` (each NGO it was sent to) and `actions` (what you can do next) |
+| PUT | `/donations/:id` | donor (owner) | Replace a draft (same body as POST). `409 NOT_DRAFT` once it has been sent |
+| DELETE | `/donations/:id` | donor (owner) | Delete a draft. `409 NOT_DRAFT` otherwise (cancel instead) |
+| POST | `/donations/:id/request` | donor (owner) | `{ orgId }`. The organization must be verified, not suspended, collect in the pickup city (home or service city) and accept at least one of the categories. → `REQUESTED` |
+| POST | `/donations/:id/cancel` | donor (owner) | `{ reason? }`. A reason is required once the donation is `ACCEPTED`. → `CANCELLED` |
+| GET | `/organizations/suggest?donationId=` | donor (owner) | Verified organizations that can take this donation, ranked: based in the pickup city first, then by matching categories. Each has a `matchReason` such as "Accepts Kids, Toys · Based in Bengaluru". Optional `type` and `category`; `donation_id` also accepted |
+| GET | `/ngo/requests` | ngo | Requests sent to my organization. `?status=pending\|accepted\|rejected\|expired\|cancelled` (default `pending`) `&page=`; includes `counts` |
+| GET | `/ngo/requests/:donationId` | ngo (target) | Items, donor's **first name** and pickup **area** (city + PIN) only. Full name, address and phone appear only after you accept |
+| POST | `/ngo/requests/:donationId/accept` | ngo (target) | `{ note? }` → `ACCEPTED` |
+| POST | `/ngo/requests/:donationId/reject` | ngo (target) | `{ reason }` (required, 3–500 characters) → `REJECTED` |
+
+The public `GET /organizations` filters (`city`, `type`, `category`) power the "Browse all" tab of the
+donate wizard.
+
+**Donation state machine** (`backend/src/services/donationStateMachine.ts`)
+
+```
+            donor                 target NGO
+  DRAFT ───────────► REQUESTED ─────────────► ACCEPTED
+    │                 │  │  │                    │
+    │ donor           │  │  │ target NGO         │ donor (reason required)
+    ▼                 │  │  ▼                    ▼
+ CANCELLED ◄──────────┘  │ REJECTED ──┐       CANCELLED
+          donor          │            │ donor picks a NEW NGO
+                         │ system     ├────────────► REQUESTED
+                         ▼            │
+                      EXPIRED ────────┘
+```
+
+`transitionDonation(db, donationId, toStatus, actor, { reason, orgId })` is the only code that
+changes `donations.status`. In one transaction it:
+
+1. locks the row (`SELECT … FOR UPDATE`);
+2. checks access: someone with no access gets 404;
+3. checks the move against the map: an illegal move gets `409 INVALID_TRANSITION`;
+4. checks that it's this party's move: otherwise `403`;
+5. updates the donation and its `collection_requests` row, inserts `status_history`
+   (`from_status`, `to_status`, `changed_by`, `reason`), and notifies the other party with a link
+   to the donation.
+
+Two simultaneous accepts therefore queue on the lock, and the second one gets a 409. A partial unique
+index also allows only one active (pending or accepted) request per donation.
+
+**Expiry:** the NGO has `REQUEST_EXPIRY_DAYS` (default 5) to answer. `expireStaleRequests()` runs
+every 15 minutes from a Cron Trigger (`triggers.crons` in `wrangler.jsonc`), and also lazily whenever
+donations or requests are read, so it works locally without cron. To fire the cron by hand while
+`npm run dev` is running:
+
+```powershell
+curl.exe "http://127.0.0.1:8787/cdn-cgi/local/scheduled"
+```
 
 IDs in paths that aren't UUIDs, and resources that belong to someone else, both return **404**, so
 the API never confirms that another user's resource exists.
@@ -264,7 +331,13 @@ POST /auth/register
 | `NOT_FOUND`           | 404    | Unknown route, missing resource, or someone else's resource |
 | `CONFLICT`            | 409    | Email already registered                        |
 | `ORGANIZATION_EXISTS` | 409    | Second `POST /organizations` for the same account |
-| `INVALID_TRANSITION`  | 409    | Verification decision not allowed from the current status |
+| `INVALID_TRANSITION`  | 409    | Verification decision, or donation status change, not allowed from the current status |
+| `NOT_DRAFT`           | 409    | Editing or deleting a donation that was already sent |
+| `ORG_ALREADY_TRIED`   | 409    | Re-sending a donation to an organization it was already sent to |
+| `NO_ITEMS`            | 409    | Sending a donation without items                |
+| `NOT_OVERDUE`         | 409    | Expiring a request before its deadline (system only) |
+| `ORG_NOT_ACTIVE`      | 409    | A suspended or no-longer-verified NGO tries to accept |
+| `NO_ORGANIZATION`     | 409    | NGO account without an organization profile opens the inbox |
 | `ADDRESS_IN_USE`      | 409    | Address is used by a donation still in progress |
 | `ADDRESS_LIMIT`       | 409    | Already 10 saved addresses                      |
 | `PAYLOAD_TOO_LARGE`   | 413    | Body over 32 KB                                 |
@@ -554,26 +627,103 @@ step can be skipped. A dashboard card reminds users until the phone is verified,
 
 ---
 
-## Phase 3 and later
+## Assumptions (Phase 3)
 
-- **Phase 3: donation creation and NGO requests.**
-  - Donors create a donation draft: items with category, quantity, condition and notes; a pickup
-    address from the address book; and a chosen **verified** organization, filtered by city and
-    accepted categories.
-  - Submitting moves the donation from `DRAFT` to `REQUESTED` and creates a `collection_requests` row.
-  - The NGO sees incoming requests and can accept (proposing a pickup window), or reject with a
-    reason.
-  - The donor confirms the slot, moving the donation from `ACCEPTED` to `SCHEDULED`.
-  - The NGO marks it `COLLECTED` and then `DISTRIBUTED`.
-  - Every transition is guarded by a small state machine and written to `status_history`, with a
-    notification to the other party.
-  - Donors can cancel before pickup, and stale requests expire through a Cron Trigger.
-  - Donor and NGO dashboards get real lists (with filters), and the landing page's "Items given"
-    counter turns on.
-- **Phase 4: trust and engagement.** Complaints and disputes, ratings after distribution, admin
+1. **The migration is `006_donation_requests.sql`, not "0003".** Migrations 001–005 already exist and
+   the runner applies files in name order, so the new one takes the next number. Old migrations are
+   unchanged.
+2. **Some schema rules were already in place**, so 006 only adds what was missing:
+   - `donation_items.condition` (new | like_new | good | fair) since 002.
+   - The `status_history (donation_id, created_at)` index since 002.
+   - `donations (donor_id)` / `(org_id)` are replaced by `(donor_id, status)` / `(org_id, status)`.
+3. **"Active category" is enforced by a trigger.** A CHECK can't read another table, so a trigger
+   rejects inserts of inactive categories. The API checks too and returns a friendly 422.
+4. **Schema changes 006 needed beyond the brief:**
+   - `status_history.reason`, to store reject/cancel reasons and the accept note.
+   - `'expired'` as a `collection_requests` status.
+   - A unique (`donation_id`, `category_id`, `condition`) constraint.
+   - `donations.org_id` may now be NULL for `CANCELLED` too (a draft can be cancelled before an NGO
+     is chosen).
+5. **JSON field names are camelCase** (`orgId`, `pickupAddressId`, `preferredNote`), like the rest
+   of the API. `GET /organizations/suggest` accepts both `donationId` and `donation_id`.
+6. **The pickup address is optional while drafting.** The wizard saves the draft after step 1,
+   before an address is chosen. An address is required to send the request.
+7. **Creating a draft writes the first timeline entry** (`NULL → DRAFT`). It isn't a transition
+   (nothing existed before), but it makes the timeline start at "Donation started".
+8. **Error statuses follow Phase 2:**
+   - A donation you can't access returns 404.
+   - A legal move made by the wrong party (a donor "accepting", an NGO "cancelling") returns 403.
+   - A move that isn't in the map returns 409.
+   - The map is checked before the party, so the owner always gets the 409 for an illegal move.
+   - Admins can't change donations in this phase (403).
+9. **"Choose a NEW NGO" means any organization this donation hasn't been sent to before**
+   (`409 ORG_ALREADY_TRIED`). Suggestions leave those organizations out, and the request rows keep
+   the full history.
+10. **Rejected and expired donations stay** until the donor re-sends them. The map has no
+    `REJECTED/EXPIRED → CANCELLED`, so they can't be cancelled or deleted. An "archive" action could
+    come later. Their pickup address may be archived meanwhile; re-sending still uses it.
+11. **What an NGO sees:**
+    - The NGO only ever sees its own part of a donation: its request, and the timeline from when it
+      received the request until it was closed.
+    - If the donor re-sends to someone else, the first NGO never learns who.
+    - Before accepting it sees the donor's first name, the items, the donor's note and the pickup
+      area (city + PIN code).
+    - After accepting it also sees the donor's full name, street address, landmark and phone.
+    - If the donor later cancels, those details are hidden again.
+12. **The donor never sees an NGO's private fields** (phone, contact person, registration number,
+    document, street address), only the public directory fields. Phase 4's pickup scheduling is where
+    contact between the two would happen.
+13. **Suggestion ranking:**
+    - An organization "serves" the pickup city if it's based there or lists it in
+      `service_cities`. Organizations based in the city rank first.
+    - Category matching works like the directory filter: an NGO that accepts "Clothes" matches
+      "Kids", and a donor's "Clothes (mixed)" matches an NGO that accepts "Kids".
+    - The list is capped at 30, with no paging.
+14. **The NGO inbox has five tabs.** The brief lists New / Accepted / Rejected / Expired; a
+    **Cancelled** tab was added so an NGO can see requests the donor withdrew.
+15. **Expiry runs both ways:**
+    - The Cron Trigger runs every 15 minutes, and a lazy check runs before donation and request
+      reads (scoped to that donor or organization, so it stays cheap).
+    - Each overdue request expires in its own transaction. One that was answered in the meantime is
+      skipped, because the lock makes it see the new status.
+    - `REQUEST_EXPIRY_DAYS` (1–30, default 5) is a Wrangler var.
+16. **Tests run against real PostgreSQL**, not mocks: locking, the partial unique index and the
+    trigger are what's being tested.
+    - `npm test` uses `DATABASE_URL` from `backend/.env`.
+    - It creates users with `@example.test` emails and deletes them afterwards.
+    - There are 57 tests, including two-connection races (double accept, accept vs cancel, two
+      simultaneous sends).
+17. **Demo data:**
+    - The seed adds a second verified Bengaluru NGO (*Anchor Lane Welfare Society*), so the
+      "declined → choose another NGO" flow can be tried.
+    - It also adds five demo donations for the demo donor Kavya (draft, requested, accepted,
+      declined, cancelled), written exactly as the state machine would.
+    - They're only added if that donor has no donations yet.
+18. **Notifications deep-link** to `/donor/donations/:id` or `/ngo/requests/:id`. In-app
+    notifications fire on every transition. Browser/system notifications follow the Phase 2.1
+    rules.
+19. **A verified mobile number is still not required** to send or accept a donation (see Phase 2
+    item 20). It moves to Phase 4, where it matters for arranging pickups.
+
+---
+
+## Phase 4 and later
+
+- **Phase 4: pickup scheduling and collection.**
+  - After accepting, the NGO proposes one or more pickup windows (`collection_requests.proposed_slot`).
+    The donor confirms one: `ACCEPTED → SCHEDULED`, saved in `donations.scheduled_slot`.
+  - On pickup day the NGO marks it `COLLECTED`, then `DISTRIBUTED` (with an optional short note),
+    and the landing page's "Items given" counter turns on.
+  - The donor can reschedule or cancel before pickup. Missed pickups and no-shows get their own
+    paths.
+  - These are new entries in the same state machine (`TRANSITIONS`) and its tests.
+  - Contact sharing for the pickup, a verified mobile required before scheduling, and reminders a
+    day before the slot (cron + notifications).
+- **Phase 5: trust and engagement.** Complaints and disputes, ratings after distribution, admin
   monitoring (donations by status, flagged organizations), suspension tooling, and private document
   uploads (R2 with signed URLs) to replace `document_url` links.
-- **Cross-cutting.** Automated tests (Vitest + `@cloudflare/vitest-pool-workers`; the API scenarios
-  used to verify Phases 1–2 can become the first suite), CI (typecheck, build, migration check),
+- **Cross-cutting.** More automated tests (HTTP-level API tests, for example with
+  `@cloudflare/vitest-pool-workers`, next to the state-machine suite), CI (typecheck, build,
+  migration check, `npm test` against a Postgres service container),
   password reset by email, a global rate limit (WAF or Durable Object), self-hosted fonts, and Hindi
   and regional-language translations.

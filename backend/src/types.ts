@@ -20,6 +20,7 @@ export interface Bindings {
   TWILIO_AUTH_TOKEN?: string;
   TWILIO_FROM?: string;
   OTP_DEV_ECHO?: string;
+  REQUEST_EXPIRY_DAYS?: string;
 }
 
 export type Role = 'donor' | 'ngo' | 'admin';

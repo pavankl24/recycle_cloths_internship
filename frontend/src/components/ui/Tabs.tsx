@@ -42,7 +42,7 @@ export function Tabs<T extends string>({
     <div
       role="tablist"
       aria-label={label}
-      className="flex gap-1 overflow-x-auto rounded-2xl bg-cream-200/70 p-1 ring-1 ring-inset ring-cream-300/60"
+      className="flex gap-1 overflow-x-auto rounded-2xl bg-cream-200/70 p-1 [scrollbar-width:none] ring-1 ring-inset ring-cream-300/60"
     >
       {items.map((t, i) => {
         const selected = t.id === value;

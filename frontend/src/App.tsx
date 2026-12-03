@@ -6,10 +6,15 @@ import { PublicLayout } from './components/layout/PublicLayout';
 import { AdminHome } from './pages/admin/AdminHome';
 import { VerificationQueue } from './pages/admin/VerificationQueue';
 import { AddressBook } from './pages/donor/AddressBook';
+import { DonateWizard } from './pages/donor/donate/DonateWizard';
+import { DonationDetail } from './pages/donor/DonationDetail';
 import { DonorHome } from './pages/donor/DonorHome';
 import { DonorProfile } from './pages/donor/DonorProfile';
+import { MyDonations } from './pages/donor/MyDonations';
 import { NgoHome } from './pages/ngo/NgoHome';
 import { Onboarding } from './pages/ngo/Onboarding';
+import { RequestDetail } from './pages/ngo/RequestDetail';
+import { RequestsInbox } from './pages/ngo/RequestsInbox';
 import { VerificationStatus } from './pages/ngo/VerificationStatus';
 import { Directory } from './pages/public/Directory';
 import { Landing } from './pages/public/Landing';
@@ -53,10 +58,16 @@ export function App() {
         <Route path="donor" element={only(['donor'], <DonorHome />)} />
         <Route path="donor/addresses" element={only(['donor'], <AddressBook />)} />
         <Route path="donor/profile" element={only(['donor'], <DonorProfile />)} />
+        <Route path="donor/donate" element={only(['donor'], <DonateWizard />)} />
+        <Route path="donor/donate/:id" element={only(['donor'], <DonateWizard />)} />
+        <Route path="donor/donations" element={only(['donor'], <MyDonations />)} />
+        <Route path="donor/donations/:id" element={only(['donor'], <DonationDetail />)} />
 
         <Route path="ngo" element={only(['ngo'], <NgoHome />)} />
         <Route path="ngo/onboarding" element={only(['ngo'], <Onboarding />)} />
         <Route path="ngo/status" element={only(['ngo'], <VerificationStatus />)} />
+        <Route path="ngo/requests" element={only(['ngo'], <RequestsInbox />)} />
+        <Route path="ngo/requests/:id" element={only(['ngo'], <RequestDetail />)} />
 
         <Route path="admin" element={only(['admin'], <AdminHome />)} />
         <Route path="admin/verifications" element={only(['admin'], <VerificationQueue />)} />

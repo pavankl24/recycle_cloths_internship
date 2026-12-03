@@ -6,9 +6,10 @@
   "scripts": {
     "dev": "wrangler dev --port 8787",
     "deploy": "wrangler deploy --env production",
-    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p scripts",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p scripts && tsc --noEmit -p tests",
     "db:migrate": "tsx scripts/migrate.ts",
-    "db:seed": "tsx scripts/seed.ts"
+    "db:seed": "tsx scripts/seed.ts",
+    "test": "vitest run"
   },
   "dependencies": {
     "@hono/zod-validator": "^0.9.1",
@@ -22,6 +23,7 @@
     "@types/pg": "^8.23.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
     "wrangler": "^4.170.0"
   }
 }

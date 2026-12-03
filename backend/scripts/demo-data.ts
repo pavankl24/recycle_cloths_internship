@@ -135,6 +135,75 @@ export const DEMO_ORGS: DemoOrg[] = [
         'We could not confirm the situation from the details given. Please add a short description of who will receive the items and a contact we can call.',
     },
   },
+  {
+    email: 'demo.anchorlane@example.org',
+    contactName: 'Farhan Siddiqui',
+    phone: '+919000000107',
+    org: {
+      type: 'ngo',
+      name: 'Anchor Lane Welfare Society',
+      registrationNo: 'KA/2019/0000107',
+      city: 'Bengaluru',
+      description:
+        'We furnish rooms for women moving out of shelters in east Bengaluru: bedding, kitchen sets, small furniture and everyday clothes.',
+      serviceCities: ['Bengaluru', 'Hosakote'],
+      website: null,
+      address: { line1: '27, Old Madras Road, KR Puram', landmark: 'Opposite the bus depot', pincode: '560036' },
+      categories: ['Household Items', 'Women', 'Kids'],
+      status: 'verified',
+    },
+  },
+];
+
+/** Demo donations for the demo donors (by email). Org is matched by name. */
+export interface DemoDonation {
+  donorEmail: string;
+  items: { category: string; quantity: number; condition: 'new' | 'like_new' | 'good' | 'fair'; notes?: string }[];
+  preferredNote?: string;
+  /** Each step after the draft: who acted, the target org and an optional reason. */
+  steps: { to: 'REQUESTED' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED' | 'EXPIRED'; org?: string; reason?: string }[];
+  /** How long ago the draft was created. */
+  daysAgo: number;
+}
+
+export const DEMO_DONATIONS: DemoDonation[] = [
+  {
+    donorEmail: 'demo.donor.kavya@example.com',
+    items: [
+      { category: 'Women', quantity: 12, condition: 'good', notes: 'Kurtas and sarees, washed and folded' },
+      { category: 'Kitchenware', quantity: 6, condition: 'like_new' },
+    ],
+    preferredNote: 'Weekday evenings after 6 pm work best.',
+    steps: [{ to: 'REQUESTED', org: 'Neem Tree Community Trust' }, { to: 'ACCEPTED', reason: 'Thank you! We will call to fix a pickup time.' }],
+    daysAgo: 6,
+  },
+  {
+    donorEmail: 'demo.donor.kavya@example.com',
+    items: [{ category: 'Kids', quantity: 20, condition: 'good', notes: 'Sizes 4–8 years' }, { category: 'Toys', quantity: 8, condition: 'fair' }],
+    steps: [{ to: 'REQUESTED', org: 'Anchor Lane Welfare Society' }],
+    daysAgo: 1,
+  },
+  {
+    donorEmail: 'demo.donor.kavya@example.com',
+    items: [{ category: 'Bedding & Linen', quantity: 4, condition: 'good', notes: 'Two quilts and two bedsheet sets' }],
+    steps: [
+      { to: 'REQUESTED', org: 'Neem Tree Community Trust' },
+      { to: 'REJECTED', reason: 'We already have enough bedding for this month' },
+    ],
+    daysAgo: 4,
+  },
+  {
+    donorEmail: 'demo.donor.kavya@example.com',
+    items: [{ category: 'Winter Wear', quantity: 5, condition: 'like_new' }],
+    steps: [],
+    daysAgo: 0,
+  },
+  {
+    donorEmail: 'demo.donor.kavya@example.com',
+    items: [{ category: 'Books & Stationery', quantity: 30, condition: 'good' }],
+    steps: [{ to: 'CANCELLED', reason: 'Gave them to a neighbour’s school' }],
+    daysAgo: 9,
+  },
 ];
 
 export interface DemoDonor {

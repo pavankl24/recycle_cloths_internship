@@ -19,6 +19,7 @@ const configSchema = z.object({
   TWILIO_AUTH_TOKEN: z.string().optional(),
   TWILIO_FROM: z.string().optional(),
   OTP_DEV_ECHO: z.enum(['true', 'false']).default('false'),
+  REQUEST_EXPIRY_DAYS: z.coerce.number().int().min(1).max(30).default(5),
 });
 
 export interface AppConfig {
@@ -35,6 +36,8 @@ export interface AppConfig {
    * shown on screen. Forced off unless the SMS provider is "console".
    */
   otpDevEcho: boolean;
+  /** Days an NGO has to accept or reject a donation request before it expires. */
+  requestExpiryDays: number;
 }
 
 // The env object is stable for the life of an isolate, so cache per object.
@@ -63,6 +66,7 @@ export function loadConfig(env: Bindings): AppConfig {
         ? { provider: 'twilio', twilio: { accountSid: e.TWILIO_ACCOUNT_SID, authToken: e.TWILIO_AUTH_TOKEN, from: e.TWILIO_FROM } }
         : { provider: e.SMS_PROVIDER === 'twilio' ? 'twilio' : 'console' },
     otpDevEcho: e.SMS_PROVIDER === 'console' && e.OTP_DEV_ECHO === 'true',
+    requestExpiryDays: e.REQUEST_EXPIRY_DAYS,
   };
   cache.set(env, config);
   return config;

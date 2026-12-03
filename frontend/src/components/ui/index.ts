@@ -18,3 +18,4 @@ export { Stepper, type Step } from './Stepper';
 export { Tabs, tabPanelProps, useTabsId, type TabItem } from './Tabs';
 export { Textarea } from './Textarea';
 export { ToastProvider, useToast } from './Toast';
+export { Timeline, type TimelineItem, type TimelineTone } from './Timeline';

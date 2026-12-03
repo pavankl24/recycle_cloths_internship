@@ -4,9 +4,12 @@ import { useAuth } from '../../auth/AuthContext';
 import { NotificationsProvider } from '../../hooks/NotificationsContext';
 import { homePath, type Role } from '../../types';
 import {
+  BoxIcon,
   BuildingIcon,
   ClipboardIcon,
+  GiftIcon,
   HomeIcon,
+  InboxIcon,
   PinIcon,
   SearchIcon,
   ShieldIcon,
@@ -23,19 +26,24 @@ interface NavItem {
   short?: string;
   icon: ComponentType<{ size?: number }>;
   end?: boolean;
+  /** Sidebar only; the phone tab bar has room for four items (the rest live in the user menu). */
+  desktopOnly?: boolean;
 }
 
 const NAV: Record<Role, NavItem[]> = {
   donor: [
     { to: '/donor', label: 'Home', icon: HomeIcon, end: true },
-    { to: '/donor/addresses', label: 'My addresses', short: 'Addresses', icon: PinIcon },
-    { to: '/organizations', label: 'Find NGOs', icon: SearchIcon },
+    { to: '/donor/donate', label: 'Donate items', short: 'Donate', icon: GiftIcon },
+    { to: '/donor/donations', label: 'My donations', short: 'Donations', icon: BoxIcon },
+    { to: '/donor/addresses', label: 'My addresses', short: 'Addresses', icon: PinIcon, desktopOnly: true },
+    { to: '/organizations', label: 'Find NGOs', icon: SearchIcon, desktopOnly: true },
     { to: '/donor/profile', label: 'Profile', icon: UserIcon },
   ],
   ngo: [
     { to: '/ngo', label: 'Home', icon: HomeIcon, end: true },
+    { to: '/ngo/requests', label: 'Donation requests', short: 'Requests', icon: InboxIcon },
     { to: '/ngo/onboarding', label: 'Organization profile', short: 'Profile', icon: BuildingIcon },
-    { to: '/ngo/status', label: 'Verification', icon: ShieldIcon },
+    { to: '/ngo/status', label: 'Verification', icon: ShieldIcon, desktopOnly: true },
     { to: '/account', label: 'Account', icon: UserIcon },
   ],
   admin: [
@@ -122,7 +130,7 @@ export function AppShell() {
         className="fixed inset-x-0 bottom-0 z-40 border-t border-cream-300/80 bg-cream-50/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-12px_rgb(28_38_33/0.15)] backdrop-blur-md lg:hidden"
       >
         <ul className="mx-auto grid max-w-xl grid-cols-4">
-          {items.map((item) => (
+          {items.filter((item) => !item.desktopOnly).map((item) => (
             <li key={item.to}>
               <NavLink
                 to={item.to}

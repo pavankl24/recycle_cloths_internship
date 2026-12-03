@@ -7,7 +7,7 @@
  */
 import type pg from 'pg';
 import { hashPassword } from '../src/lib/password';
-import { DEMO_DONORS, DEMO_ORGS } from './demo-data';
+import { DEMO_DONATIONS, DEMO_DONORS, DEMO_ORGS } from './demo-data';
 import { connect, requireEnv } from './env';
 
 const CATEGORIES: Record<string, string[]> = {
@@ -154,6 +154,102 @@ async function seedDemo(db: pg.Client, adminId: string, password: string, iterat
     donors++;
   }
   console.log(`Demo data: ${orgs} new organization(s), ${donors} new donor(s).`);
+  await seedDemoDonations(db, categoryIds);
+}
+
+/**
+ * Demo donations in different statuses, written exactly as the state machine
+ * would (donation row, collection request and status_history). Only for demo
+ * donors who have no donations yet, so re-running never duplicates them.
+ */
+async function seedDemoDonations(db: pg.Client, categoryIds: Map<string, number>) {
+  const HOUR = 3600_000;
+  let created = 0;
+  // Decided once up front: donors who already have donations get no demo ones.
+  const emails = [...new Set(DEMO_DONATIONS.map((d) => d.donorEmail))];
+  const alreadyHave = new Set(
+    (
+      await db.query<{ email: string }>(
+        'SELECT u.email FROM users u WHERE u.email = ANY($1) AND EXISTS (SELECT 1 FROM donations x WHERE x.donor_id = u.id)',
+        [emails],
+      )
+    ).rows.map((r) => r.email),
+  );
+  for (const d of DEMO_DONATIONS) {
+    if (alreadyHave.has(d.donorEmail)) continue;
+    const donor = (
+      await db.query<{ id: string; address_id: string | null }>(
+        `SELECT u.id,
+                (SELECT id FROM addresses a WHERE a.user_id = u.id AND a.is_default AND a.archived_at IS NULL) AS address_id
+           FROM users u WHERE u.email = $1`,
+        [d.donorEmail],
+      )
+    ).rows[0];
+    if (!donor) continue;
+
+    let at = new Date(Date.now() - d.daysAgo * 24 * HOUR);
+    const donation = await db.query<{ id: string }>(
+      `INSERT INTO donations (donor_id, pickup_address_id, preferred_note, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $4) RETURNING id`,
+      [donor.id, donor.address_id, d.preferredNote ?? null, at],
+    );
+    const id = donation.rows[0]!.id;
+    await db.query(`INSERT INTO status_history (donation_id, from_status, to_status, changed_by, created_at) VALUES ($1, NULL, 'DRAFT', $2, $3)`, [
+      id,
+      donor.id,
+      at,
+    ]);
+    for (const item of d.items) {
+      await db.query('INSERT INTO donation_items (donation_id, category_id, quantity, condition, notes) VALUES ($1, $2, $3, $4, $5)', [
+        id,
+        categoryIds.get(item.category),
+        item.quantity,
+        item.condition,
+        item.notes ?? null,
+      ]);
+    }
+
+    let status = 'DRAFT';
+    let org: { id: string; user_id: string } | null = null;
+    for (const step of d.steps) {
+      at = new Date(at.getTime() + 3 * HOUR);
+      let changedBy: string | null = donor.id;
+      if (step.to === 'REQUESTED') {
+        org = (await db.query<{ id: string; user_id: string }>('SELECT id, user_id FROM organizations WHERE name = $1', [step.org])).rows[0]!;
+        await db.query(
+          `UPDATE donations SET status = 'REQUESTED', org_id = $2, expires_at = $3::timestamptz + interval '5 days', updated_at = $3 WHERE id = $1`,
+          [id, org.id, at],
+        );
+        await db.query(`INSERT INTO collection_requests (donation_id, org_id, status, created_at) VALUES ($1, $2, 'pending', $3)`, [id, org.id, at]);
+      } else if (step.to === 'ACCEPTED' || step.to === 'REJECTED') {
+        changedBy = org!.user_id;
+        const accepted = step.to === 'ACCEPTED';
+        await db.query(
+          `UPDATE donations SET status = $2, responded_at = $3, expires_at = NULL, status_reason = $4, updated_at = $3 WHERE id = $1`,
+          [id, step.to, at, accepted ? null : step.reason],
+        );
+        await db.query(
+          `UPDATE collection_requests SET status = $2, responded_at = $3, response_note = $4, rejection_reason = $5
+            WHERE donation_id = $1 AND status = 'pending'`,
+          [id, accepted ? 'accepted' : 'rejected', at, accepted ? step.reason ?? null : null, accepted ? null : step.reason],
+        );
+      } else if (step.to === 'CANCELLED') {
+        await db.query(`UPDATE donations SET status = 'CANCELLED', expires_at = NULL, status_reason = $2, updated_at = $3 WHERE id = $1`, [
+          id,
+          step.reason ?? null,
+          at,
+        ]);
+        await db.query(`UPDATE collection_requests SET status = 'cancelled' WHERE donation_id = $1 AND status IN ('pending', 'accepted')`, [id]);
+      }
+      await db.query(
+        'INSERT INTO status_history (donation_id, from_status, to_status, changed_by, reason, created_at) VALUES ($1, $2, $3, $4, $5, $6)',
+        [id, status, step.to, changedBy, step.reason ?? null, at],
+      );
+      status = step.to;
+    }
+    created++;
+  }
+  console.log(`Demo donations: ${created} new.`);
 }
 
 main().catch((err) => {
