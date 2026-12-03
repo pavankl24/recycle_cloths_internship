@@ -72,7 +72,7 @@ export function isTransientConnectError(err: unknown): boolean {
   const code = pgErrorCode(err);
   // 57P01-03: admin shutdown / crash shutdown / cannot connect now; 53300: too many connections;
   // 08xxx: connection exceptions. Plus socket-level errors and timeouts.
-  if (code && (/^08/.test(code) || ['57P01', '57P02', '57P03', '53300', 'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EPIPE'].includes(code))) return true;
+  if (code && (code.startsWith('08') || ['57P01', '57P02', '57P03', '53300', 'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EPIPE'].includes(code))) return true;
   const msg = err instanceof Error ? err.message.toLowerCase() : '';
   return /timeout|timed out|terminated|econnreset|econnrefused|connection (refused|closed|ended)|socket|starting up|compute/.test(msg);
 }

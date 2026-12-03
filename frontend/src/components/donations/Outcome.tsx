@@ -81,6 +81,8 @@ export function RatingCard({ d, onRated }: { d: DonationDetail; onRated: (next: 
           <legend className="sr-only">Rating out of 5</legend>
           <div className="flex gap-1" onMouseLeave={() => setHover(0)}>
             {[1, 2, 3, 4, 5].map((n) => (
+              // Hover only previews the stars; the radios inside are the real, keyboard-operable control.
+              // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
               <label key={n} className="cursor-pointer rounded-lg p-1 has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-forest-600" onMouseEnter={() => setHover(n)}>
                 <input type="radio" name="score" value={n} className="sr-only" checked={score === n} onChange={() => setScore(n)} />
                 <StarIcon size={36} className={cx('transition-colors', n <= shown ? 'fill-saffron-400 text-saffron-400' : 'text-ink-500/40')} />

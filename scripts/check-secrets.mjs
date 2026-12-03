@@ -38,7 +38,7 @@ function check(line) {
     if (!m) continue;
     if (name === 'database URL with password' && (ALLOWED_DB.test(m[1]) || LOCAL_HOST.test(m[2]))) continue;
     // Code, not a value: schema definitions like `JWT_SECRET: z.string(...)`.
-    if (name === 'secret assignment' && (ALLOWED_VALUE.test(m[2]) || /[(){}]/.test(m[2]) || /^z\./.test(m[2]))) continue;
+    if (name === 'secret assignment' && (ALLOWED_VALUE.test(m[2]) || /[(){}]/.test(m[2]) || m[2].startsWith('z.'))) continue;
     hits.push(name);
   }
   return hits;
@@ -74,7 +74,7 @@ const report = (where, line, hits) => {
 
 // 1. Env files must never be tracked (examples are fine).
 const tracked = git('ls-files').split('\n').filter(Boolean);
-const envFiles = tracked.filter((f) => /(^|\/)\.(env|dev\.vars)(\..+)?$/.test(f) && !/\.example$/.test(f));
+const envFiles = tracked.filter((f) => /(^|\/)\.(env|dev\.vars)(\..+)?$/.test(f) && !f.endsWith('.example'));
 console.log(`Tracked files: ${tracked.length}`);
 for (const f of envFiles) {
   findings++;

@@ -68,7 +68,7 @@ export function Categories() {
         </div>
         <div className="flex flex-wrap gap-1">
           <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-2 text-sm font-semibold">
-            <input type="checkbox" role="switch" className="size-5 accent-forest-700" checked={c.active} onChange={() => void toggle(c)} disabled={busy !== null} />
+            <input type="checkbox" role="switch" aria-checked={c.active} className="size-5 accent-forest-700" checked={c.active} onChange={() => void toggle(c)} disabled={busy !== null} />
             Active
           </label>
           <Button size="sm" variant="ghost" icon={<EditIcon size={18} />} onClick={() => setEditing({ mode: 'rename', cat: c })} aria-label={`Rename ${c.name}`}>

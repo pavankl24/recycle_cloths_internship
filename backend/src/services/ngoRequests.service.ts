@@ -42,7 +42,7 @@ export async function detail(db: Db, userId: string, donationId: string) {
   return {
     request: {
       ...request,
-      ...(pickup ?? {}),
+      ...pickup,
       actions: {
         accept: request.requestStatus === 'pending',
         reject: request.requestStatus === 'pending',

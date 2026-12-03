@@ -28,7 +28,7 @@ export function Donations() {
   const dCity = useDebounced(city.trim());
   const set = (next: Record<string, string>) => {
     const p = new URLSearchParams(params);
-    for (const [k, v] of Object.entries(next)) v ? p.set(k, v) : p.delete(k);
+    for (const [k, v] of Object.entries(next)) if (v) p.set(k, v); else p.delete(k);
     if (!('page' in next)) p.delete('page');
     setParams(p, { replace: true });
   };

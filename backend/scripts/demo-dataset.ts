@@ -117,7 +117,7 @@ export async function generateDemoDataset(
           )
         ).rows[0]!.id;
         const chosen = n % 3 === 0 ? parents.map((p) => p.id) : [pick(parents).id, ...leaves.filter(() => R() < 0.3).map((l) => l.id)];
-        for (const cid of [...new Set(chosen)]) await db.query('INSERT INTO org_categories (org_id, category_id) VALUES ($1, $2)', [org, cid]);
+        for (const cid of new Set(chosen)) await db.query('INSERT INTO org_categories (org_id, category_id) VALUES ($1, $2)', [org, cid]);
         orgs.push({ id: org, userId: user, city: c.city, cats: chosen, usable: status === 'verified' });
       }
     }

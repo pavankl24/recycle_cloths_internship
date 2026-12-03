@@ -2,7 +2,7 @@
   "name": "donation-reuse-platform",
   "private": true,
   "version": "0.1.0",
-  "description": "Donation & Reuse Platform for Clothes and Household Items (Phase 1)",
+  "description": "Donation & Reuse Platform for clothes and household items",
   "workspaces": [
     "backend",
     "frontend"
@@ -17,12 +17,18 @@
     "db:demo": "npm run db:demo --workspace backend --",
     "typecheck": "npm run typecheck --workspace backend && npm run typecheck --workspace frontend",
     "test": "npm run test --workspace backend",
-    "build": "npm run build --workspace frontend"
+    "build": "npm run build --workspace frontend",
+    "db:seed:demo": "npm run db:seed:demo --workspace backend",
+    "db:encrypt": "npm run db:encrypt --workspace backend",
+    "lint": "oxlint -c .oxlintrc.json --deny-warnings backend/src backend/scripts backend/tests frontend/src scripts",
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "check:links": "node scripts/check-links.mjs"
   },
   "devDependencies": {
     "autocannon": "9.0.0",
     "concurrently": "9.2.5",
     "lighthouse": "13.7.0",
+    "oxlint": "1.96.0",
     "playwright": "1.65.2"
   },
   "engines": {

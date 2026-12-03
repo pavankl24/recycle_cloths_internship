@@ -29,7 +29,7 @@ export function VerificationQueue() {
 
   function update(next: Record<string, string | null>, resetPage = true) {
     const p = new URLSearchParams(params);
-    for (const [k, v] of Object.entries(next)) v ? p.set(k, v) : p.delete(k);
+    for (const [k, v] of Object.entries(next)) if (v) p.set(k, v); else p.delete(k);
     if (resetPage) p.delete('page');
     setParams(p, { replace: true });
   }

@@ -38,6 +38,8 @@ export function Modal({ open, onClose, title, description, children, footer, siz
   const descId = useId();
 
   return (
+    // Backdrop click closes; the keyboard equivalent is the native Escape key (onCancel).
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <dialog
       ref={ref}
       aria-labelledby={titleId}

@@ -31,7 +31,7 @@ export function HistoryPage({ viewer }: { viewer: 'donor' | 'ngo' }) {
 
   const set = (next: Record<string, string>) => {
     const merged = new URLSearchParams(params);
-    for (const [k, v] of Object.entries(next)) v ? merged.set(k, v) : merged.delete(k);
+    for (const [k, v] of Object.entries(next)) if (v) merged.set(k, v); else merged.delete(k);
     if (!('page' in next)) merged.delete('page');
     setParams(merged, { replace: true });
   };

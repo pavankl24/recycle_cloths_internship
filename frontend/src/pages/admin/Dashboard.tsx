@@ -30,7 +30,7 @@ export function Dashboard() {
   const query = qs(filters);
   const set = (k: string, v: string) => {
     const next = new URLSearchParams(params);
-    v ? next.set(k, v) : next.delete(k);
+    if (v) next.set(k, v); else next.delete(k);
     setParams(next, { replace: true });
   };
 

@@ -26,7 +26,7 @@ export function Directory() {
 
   function update(next: Record<string, string>, resetPage = true) {
     const merged = new URLSearchParams(params);
-    for (const [k, v] of Object.entries(next)) v ? merged.set(k, v) : merged.delete(k);
+    for (const [k, v] of Object.entries(next)) if (v) merged.set(k, v); else merged.delete(k);
     if (resetPage) merged.delete('page');
     setParams(merged, { replace: true });
   }

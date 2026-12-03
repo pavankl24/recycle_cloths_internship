@@ -59,7 +59,8 @@ export function parseKey(raw: string): Uint8Array {
 async function importKey(raw: string): Promise<Key> {
   const bytes = parseKey(raw);
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource));
-  const id = [...digest.slice(0, 4)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  // Array.from, not Uint8Array#map: the latter would coerce the hex strings back to numbers.
+  const id = Array.from(digest.slice(0, 4), (b) => b.toString(16).padStart(2, '0')).join('');
   const key = await crypto.subtle.importKey('raw', bytes as BufferSource, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
   return { id, key };
 }
