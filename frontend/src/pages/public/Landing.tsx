@@ -215,7 +215,7 @@ function FinalCta() {
         <h2 className="relative text-3xl font-semibold text-white sm:text-4xl">That cupboard full of “someday” could help someone today.</h2>
         <p className="relative mx-auto mt-4 max-w-xl text-lg text-white">It takes about two minutes to sign up. Pickup is free.</p>
         <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-          <ButtonLink to="/register?role=donor" size="lg" className="bg-cream-50 !text-terracotta-700 hover:bg-white">
+          <ButtonLink to="/register?role=donor" size="lg" className="!bg-cream-50 !text-terracotta-700 hover:!bg-white">
             Start donating
           </ButtonLink>
           <ButtonLink to="/register?role=ngo" size="lg" variant="ghost" className="!text-white ring-2 ring-inset ring-white/60 hover:bg-white/10">

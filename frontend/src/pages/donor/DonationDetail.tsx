@@ -169,7 +169,7 @@ export function DonationDetail() {
                   </Button>
                 )}
                 {d.actions.delete && (
-                  <Button variant="quiet" className="text-danger-700 hover:bg-danger-50 hover:text-danger-700" icon={<TrashIcon size={18} />} onClick={() => setDeleting(true)}>
+                  <Button variant="quiet" className="!text-danger-700 hover:!bg-danger-50" icon={<TrashIcon size={18} />} onClick={() => setDeleting(true)}>
                     Delete draft
                   </Button>
                 )}

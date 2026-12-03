@@ -45,7 +45,7 @@ export function OrgReviewDrawer({ orgId, onClose, onChanged }: { orgId: string |
   const footer =
     org && org.verificationStatus === 'pending' ? (
       <>
-        <Button variant="quiet" className="text-danger-700 hover:bg-danger-50" onClick={() => setReasonFor('reject')}>
+        <Button variant="quiet" className="!text-danger-700 hover:!bg-danger-50" onClick={() => setReasonFor('reject')}>
           Reject…
         </Button>
         <Button onClick={() => setConfirmApprove(true)}>Approve</Button>

@@ -147,7 +147,7 @@ export function AddressBook() {
                         Set as default
                       </Button>
                     )}
-                    <Button size="sm" variant="quiet" className="text-danger-700 hover:bg-danger-50 hover:text-danger-700" icon={<TrashIcon size={18} />} onClick={() => setDeleting(a)} aria-label={`Delete ${a.label} address, ${a.line1}`}>
+                    <Button size="sm" variant="quiet" className="!text-danger-700 hover:!bg-danger-50" icon={<TrashIcon size={18} />} onClick={() => setDeleting(a)} aria-label={`Delete ${a.label} address, ${a.line1}`}>
                       Delete
                     </Button>
                   </div>

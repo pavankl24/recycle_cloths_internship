@@ -283,7 +283,7 @@ export function RequestDetail() {
                   </Button>
                 )}
                 {r.actions.cancelPickup && (
-                  <Button variant="quiet" className="text-danger-700 hover:bg-danger-50 hover:text-danger-700" onClick={() => setDialog('cancel')}>
+                  <Button variant="quiet" className="!text-danger-700 hover:!bg-danger-50" onClick={() => setDialog('cancel')}>
                     We can’t do this pickup
                   </Button>
                 )}

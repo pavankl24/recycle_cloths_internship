@@ -96,7 +96,7 @@ export function ItemsStep({
                   <Button
                     size="sm"
                     variant="quiet"
-                    className="text-danger-700 hover:bg-danger-50 hover:text-danger-700"
+                    className="!text-danger-700 hover:!bg-danger-50"
                     icon={<TrashIcon size={18} />}
                     onClick={() => remove(r.key)}
                     aria-label={`Remove item ${i + 1}`}
