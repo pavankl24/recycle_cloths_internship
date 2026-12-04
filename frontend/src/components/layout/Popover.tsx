@@ -54,7 +54,7 @@ export function Popover({
         {/* Named by hidden text, not aria-label: the visible badge/initials are
             decoration, and an aria-label that omits them fails "label in name". */}
         <span className="sr-only">{label}</span>
-        <span aria-hidden className="contents">
+        <span aria-hidden className="grid place-items-center">
           {button({ open })}
         </span>
       </button>
