@@ -33,7 +33,7 @@ changed, and what was **not** measured.
 | Every donor/NGO/public read path | 0.4–12 ms | unchanged (already fast) |
 | Main JavaScript bundle | 504 KB (147 KB gzip) | **356 KB (110 KB gzip)** |
 | Third-party requests on page load | Google Fonts CSS + font files | **none** (self-hosted) |
-| Lighthouse mobile, landing / login / donor dashboard | 99 / 98 / 100 performance; landing accessibility 95 | **99 / 98 / 100** performance, **100** accessibility and best practices on all three |
+| Lighthouse mobile, landing / login / donor dashboard | 99 / 98 / 100 performance; landing accessibility 95 | **98 / 97 / 98** performance (final build), **100** accessibility and best practices on all three |
 | Load test (local, 10 connections) | n/a | login 35 req/s, directory 111 req/s, create donation 62 req/s, 0 errors |
 
 ## Database: the heaviest queries
@@ -227,11 +227,20 @@ and reports the median**. It measures the **built** site served by
 database. The donor dashboard is measured signed in as a demo donor with real
 demo data (22 unread notifications, past donations).
 
+Final build (4 December 2026, `docs/perf/lighthouse-final.json`):
+
 | Page | Performance | Accessibility | Best practices | FCP | LCP | TBT | CLS |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Landing | 99 | 100 | 100 | 0.8 s | 2.1 s | 9 ms | 0.002 |
-| Login | 98 | 100 | 100 | 0.8 s | 2.5 s | 0 ms | 0 |
-| Donor dashboard (signed in) | 100 | 100 | 100 | 0.6 s | 0.6 s | 31 ms | 0 |
+| Landing | 98 | 100 | 100 | 0.8 s | 2.1 s | 100 ms | 0 |
+| Login | 97 | 100 | 100 | 0.8 s | 2.5 s | 32 ms | 0 |
+| Donor dashboard (signed in) | 98 | 100 | 100 | 0.6 s | 0.6 s | 125 ms | 0.081 |
+
+The run after the accessibility fixes the day before
+(`docs/perf/lighthouse-after.json`) scored 99 / 98 / 100 for performance with
+lower blocking time (9 / 0 / 31 ms) and no layout shift. The difference is
+within normal run-to-run variation on a laptop doing other work; the
+dashboard's 0.081 layout shift is below the 0.1 "good" threshold but was not
+investigated further.
 
 Fixed during the pass (first run: landing accessibility 95, dashboard flagged):
 
@@ -249,7 +258,7 @@ does not execute), "Render-blocking requests" (the single CSS file, about
 critical CSS would need `unsafe-inline` or hashes in the CSP, which is not
 worth it at these scores.
 
-Results: `docs/perf/lighthouse-before.json`, `docs/perf/lighthouse-after.json`.
+Results: `docs/perf/lighthouse-before.json`, `lighthouse-after.json`, `lighthouse-final.json`.
 
 ## Load test
 

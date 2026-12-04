@@ -55,17 +55,22 @@ try {
   for (const p of pages) {
     const runs = [];
     for (let i = 0; i < RUNS; i++) {
-      const page = await browser.newPage();
-      if (p.auth) await signIn(page);
-      const { lhr } = await lighthouse(
-        `${site}${p.path}`,
-        { port: chrome.port, output: 'json', logLevel: 'error', onlyCategories: CATEGORIES, disableStorageReset: !!p.auth },
-        undefined,
-        page,
-      );
-      if (lhr.runtimeError) throw new Error(`${p.name}: ${lhr.runtimeError.message}`);
+      // Lighthouse occasionally fails to record a trace (e.g. NO_NAVSTART); retry that run.
+      let lhr;
+      for (let attempt = 1; ; attempt++) {
+        const page = await browser.newPage();
+        if (p.auth) await signIn(page);
+        ({ lhr } = await lighthouse(
+          `${site}${p.path}`,
+          { port: chrome.port, output: 'json', logLevel: 'error', onlyCategories: CATEGORIES, disableStorageReset: !!p.auth },
+          undefined,
+          page,
+        ));
+        await page.close();
+        if (!lhr.runtimeError) break;
+        if (attempt >= 3) throw new Error(`${p.name}: ${lhr.runtimeError.message}`);
+      }
       runs.push(lhr);
-      await page.close();
     }
     const score = (c) => median(runs.map((r) => Math.round((r.categories[c].score ?? 0) * 100)));
     const metric = (id) => median(runs.map((r) => r.audits[id]?.numericValue ?? NaN));

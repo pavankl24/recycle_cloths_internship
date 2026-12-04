@@ -40,7 +40,7 @@ All notable changes, by phase.
 - Route-level code splitting (main bundle 147 → 110 KB gzip).
 - Database connect retry with backoff; "Waking up the server" notice; GET
   retry on 503.
-- Lighthouse (mobile) 98–100 / 100 / 100 on landing, login and dashboard.
+- Lighthouse (mobile): performance 97–100, accessibility 100, best practices 100 on landing, login and dashboard.
 
 ### Deployment
 - Wrangler configs for production and preview (API) and an assets-only
