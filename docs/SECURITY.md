@@ -194,7 +194,7 @@ registration schema only accepts `donor` or `ngo` (`schemas/auth.ts`).
   `auth_throttle` table is keyed by `HMAC(JWT_SECRET, email)`: it never
   stores emails, and unknown emails are throttled exactly like real ones, so
   a lockout reveals nothing.
-- **Per-IP rate limit** on `/auth/*`: 10 requests per minute per route.
+- **Per-IP rate limit** on `/auth/register` and `/auth/login`: 10 requests per minute per route (refresh and logout: 120).
 - **Trade-off:** an attacker who knows an email can keep that account locked
   by failing on purpose. The lock is temporary and the user can still use
   existing sessions.
@@ -342,7 +342,8 @@ logger.
 
 | Scope | Limit | Keyed by |
 | --- | --- | --- |
-| `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout` | 10 / minute / route | IP (`CF-Connecting-IP`) |
+| `/auth/register`, `/auth/login` | 10 / minute / route | IP (`CF-Connecting-IP`) |
+| `/auth/refresh`, `/auth/logout` | 120 / minute / route (every page load refreshes once; many users can share an IP; refresh tokens are unguessable) | IP |
 | Public reads: `/organizations`, `/organizations/:id`, `/categories`, `/stats/public` | 120 / minute | IP |
 | Every POST/PUT/PATCH/DELETE after login | 60 / minute per router | user id |
 | OTP | 1 per 60 s, 5 per hour, 5 wrong tries per code | user id (database) |

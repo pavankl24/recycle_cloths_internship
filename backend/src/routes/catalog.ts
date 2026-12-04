@@ -107,11 +107,11 @@ export const ROUTES: RouteSpec[] = [
     notes: '401 INVALID_CREDENTIALS for a wrong email OR password (same message, same timing). 429 LOGIN_LOCKED after repeated failures.',
   },
   {
-    method: 'POST', path: '/auth/refresh', tag: 'Auth', summary: 'Rotate a refresh token for a new access token.', access: 'public', limit: 'auth',
+    method: 'POST', path: '/auth/refresh', tag: 'Auth', summary: 'Rotate a refresh token for a new access token.', access: 'public', limit: 'public',
     body: refreshSchema, ok: 200, returns: '{ token, expiresAt, refreshToken, refreshExpiresAt }', example: { refreshToken: 'opaque-token-from-login-xxxxxxxx' },
     notes: 'Reusing an already-rotated token ends the whole session family (401 INVALID_REFRESH_TOKEN).',
   },
-  { method: 'POST', path: '/auth/logout', tag: 'Auth', summary: 'End the session that owns this refresh token.', access: 'public', limit: 'auth', body: refreshSchema, ok: 204, returns: 'nothing', example: { refreshToken: 'opaque-token-from-login-xxxxxxxx' } },
+  { method: 'POST', path: '/auth/logout', tag: 'Auth', summary: 'End the session that owns this refresh token.', access: 'public', limit: 'public', body: refreshSchema, ok: 204, returns: 'nothing', example: { refreshToken: 'opaque-token-from-login-xxxxxxxx' } },
 
   // ── Account (any role) ────────────────────────────────────────────────────
   { method: 'GET', path: '/users/me', tag: 'Account', summary: 'The signed-in user.', access: 'auth', ok: 200, returns: '{ user }' },

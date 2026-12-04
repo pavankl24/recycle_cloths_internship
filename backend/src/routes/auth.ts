@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { validate } from '../lib/validate';
-import { rateLimit } from '../middleware/rateLimit';
+import { limitPublic, rateLimit } from '../middleware/rateLimit';
 import { loginSchema, refreshSchema, registerSchema } from '../schemas/auth';
 import * as authService from '../services/auth.service';
 import { revokeFamily, rotateSession } from '../services/token.service';
@@ -19,15 +19,20 @@ authRoutes.post('/login', rateLimit('login'), validate('json', loginSchema), asy
   return c.json(result);
 });
 
-/** Exchanges a refresh token for a new access token + rotated refresh token. */
-authRoutes.post('/refresh', rateLimit('refresh'), validate('json', refreshSchema), async (c) => {
+/**
+ * Exchanges a refresh token for a new access token + rotated refresh token.
+ * Every page load and every 15 minutes of use calls this, and many people can
+ * share one IP (offices, colleges, mobile carriers), so it uses the roomier
+ * public limit: refresh tokens are 256-bit random values, not guessable.
+ */
+authRoutes.post('/refresh', limitPublic('refresh'), validate('json', refreshSchema), async (c) => {
   const session = await rotateSession(c.var.db, c.var.config, c.req.valid('json').refreshToken);
   const { userId: _userId, ...body } = session;
   return c.json(body);
 });
 
 /** Ends the session family of this refresh token. Always 204 (no token oracle). */
-authRoutes.post('/logout', rateLimit('logout'), validate('json', refreshSchema), async (c) => {
+authRoutes.post('/logout', limitPublic('logout'), validate('json', refreshSchema), async (c) => {
   await revokeFamily(c.var.db, c.req.valid('json').refreshToken);
   return c.body(null, 204);
 });

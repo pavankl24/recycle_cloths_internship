@@ -183,6 +183,18 @@ describe('login protection', () => {
     expect((await db.query(`SELECT 1 FROM auth_throttle WHERE key LIKE '%@%'`)).length).toBe(0);
   });
 
+  it('session refreshes are not held to the strict login limit (shared IPs, page reloads)', async () => {
+    const { session } = await registerDonor('Refr1');
+    const defaults = { ...testEnv } as Bindings; // AUTH 10/min, PUBLIC 120/min
+    const ip = { 'CF-Connecting-IP': `198.51.100.${Math.floor(Math.random() * 200)}` };
+    let token = session.refreshToken;
+    for (let i = 0; i < 12; i++) {
+      const r = await call('POST', '/auth/refresh', { env: defaults, headers: ip, body: { refreshToken: token } });
+      expect([i, r.status]).toEqual([i, 200]);
+      token = r.json.refreshToken;
+    }
+  });
+
   it('the per-IP limiter answers 429 with Retry-After', async () => {
     const strict = { ...testEnv, AUTH_RATE_LIMIT_MAX: '2' } as Bindings;
     const ip = { 'CF-Connecting-IP': `203.0.113.${Math.floor(Math.random() * 200)}` };

@@ -190,7 +190,7 @@ Sign in with email and password.
 Rotate a refresh token for a new access token.
 
 - **Access:** Public
-- **Rate limit:** 10 / minute per IP
+- **Rate limit:** 120 / minute per IP
 - **Success:** `200` — { token, expiresAt, refreshToken, refreshExpiresAt }
 - **Notes:** Reusing an already-rotated token ends the whole session family (401 INVALID_REFRESH_TOKEN).
 
@@ -213,7 +213,7 @@ Rotate a refresh token for a new access token.
 End the session that owns this refresh token.
 
 - **Access:** Public
-- **Rate limit:** 10 / minute per IP
+- **Rate limit:** 120 / minute per IP
 - **Success:** `204` — nothing
 
 **Body**
