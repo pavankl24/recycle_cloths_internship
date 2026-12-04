@@ -6,7 +6,7 @@ questions in your own words, write short bullets in the blanks, then speak from
 the bullets (do not read them word for word).
 
 Facts you can use (they are in the repository): six phases (see
-[CHANGELOG.md](../CHANGELOG.md)); stack React + TypeScript + Hono on
+[DECISIONS.md](DECISIONS.md)); stack React + TypeScript + Hono on
 Cloudflare Workers + PostgreSQL (Neon); 225 automated tests; documentation in
 `/docs`. Everything else below must come from you.
 

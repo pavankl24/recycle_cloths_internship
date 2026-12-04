@@ -142,7 +142,7 @@ deployed app. All data is fictional.
 | [User guide](docs/USER_GUIDE.md) | how to use it, per role |
 | [Demo script](docs/DEMO_SCRIPT.md) | 7-minute walkthrough |
 | [Release report](docs/RELEASE_REPORT.md) | final acceptance results and open items |
-| [Decisions](docs/DECISIONS.md) · [Design](docs/DESIGN.md) · [Changelog](CHANGELOG.md) | assumptions per phase, design system, history |
+| [Decisions](docs/DECISIONS.md) · [Design](docs/DESIGN.md) | assumptions per phase, design system |
 
 ## Limitations
 
@@ -166,7 +166,7 @@ refresh cookie.
 ## About this project
 
 This project was built as an internship project in six phases (see
-[CHANGELOG.md](CHANGELOG.md)).
+[DECISIONS.md](docs/DECISIONS.md)).
 _Add your internship details here: organization, duration, mentor, your
 role._
 
@@ -176,7 +176,3 @@ Cloudflare Workers, Neon Postgres.
 **Suggested topics:** `donation`, `ngo`, `reuse`, `react`, `typescript`,
 `hono`, `cloudflare-workers`, `postgresql`, `neon`, `hyperdrive`, `vite`,
 `tailwindcss`.
-
-## License
-
-[MIT](LICENSE)

@@ -14,7 +14,6 @@ and verified in the repository on 4 December 2026; everything else needs you
       committing it so they get the same rules.
 - [x] **(done)** No debug logging or dead code in `frontend/src` and `backend/src` (only documented operational logs).
 - [x] **(done)** README with pitch, screenshots, features by role, architecture, quick start, demo accounts, docs, limitations, future work, CI badge.
-- [x] **(done)** MIT `LICENSE`; `CHANGELOG.md`.
 - [ ] Add your internship details under "About this project" in the README.
 - [ ] Set the GitHub repository **description** and **topics** (suggestions are in the README).
 - [ ] Push to GitHub and confirm the **CI** badge is green.
