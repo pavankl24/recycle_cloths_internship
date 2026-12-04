@@ -54,11 +54,13 @@ Every text pair is ≥ 4.5:1. Status is never shown by colour alone: badges alwa
 
 ## Typography
 
-- **Headings:** [Fraunces](https://fonts.google.com/specimen/Fraunces) (variable serif, 500–700,
-  `opsz` 72), for warmth and character.
+- **Headings:** [Fraunces](https://fonts.google.com/specimen/Fraunces) (variable serif, 500–700),
+  for warmth and character.
 - **Body and UI:** [Inter](https://fonts.google.com/specimen/Inter) (400–700).
-- Both are loaded from Google Fonts with `display=swap` (`frontend/index.html`), with system-font
-  fallbacks.
+- Both are **self-hosted** (Phase 6) from the `@fontsource-variable` packages, weight axis only,
+  imported in `frontend/src/main.tsx`, with `font-display: swap` and system-font fallbacks. No
+  request goes to Google. (The Phase 2 design used Fraunces' optical-size axis at 72; the
+  weight-only files drop it to save about 30 KB.)
 - **Base size is 18px** (`html { font-size: 112.5% }`) with 1.6 line height, deliberately larger
   than usual for older users.
 

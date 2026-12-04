@@ -3,7 +3,7 @@ import { cx } from './cx';
 
 export type BadgeTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info' | 'accent';
 
-// Text/background pairs all meet WCAG AA (≥ 4.5:1) — see DESIGN.md.
+// Text/background pairs all meet WCAG AA (≥ 4.5:1) — see docs/DESIGN.md.
 const tones: Record<BadgeTone, { box: string; dot: string }> = {
   neutral: { box: 'bg-cream-200 text-ink-700 ring-cream-300', dot: 'bg-ink-500' },
   success: { box: 'bg-forest-50 text-forest-800 ring-forest-200', dot: 'bg-forest-500' },

@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /*
- * Design tokens: see DESIGN.md for the full rationale and contrast checks.
+ * Design tokens: see docs/DESIGN.md for the full rationale and contrast checks.
  * Warm cream surfaces, deep forest green for primary actions, terracotta and
  * saffron accents. Text colours are chosen to pass WCAG AA on every surface.
  */

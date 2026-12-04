@@ -169,7 +169,7 @@ const fieldTable = (schema: JsonSchema): string => {
   return rows.length ? `| Field | Type | Required | Rules |\n| --- | --- | --- | --- |\n${rows.join('\n')}` : '';
 };
 
-for (const tag of [...new Set(ROUTES.map((r) => r.tag))]) {
+for (const tag of new Set(ROUTES.map((r) => r.tag))) {
   md.push(`\n## ${tag}\n`);
   for (const r of ROUTES.filter((x) => x.tag === tag)) {
     md.push(`### ${r.method} ${r.path}\n`);
