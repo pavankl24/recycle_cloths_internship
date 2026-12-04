@@ -15,7 +15,7 @@
  * emails and a random password. A screenshot per step goes to
  * docs/e2e/<step>.png and a summary to docs/e2e/result.json.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { chromium } from 'playwright';
 
@@ -23,6 +23,8 @@ const site = (process.argv[2] ?? 'http://localhost:8790').replace(/\/$/, '');
 if (existsSync('backend/.env')) process.loadEnvFile('backend/.env');
 const OUT = 'docs/e2e';
 mkdirSync(OUT, { recursive: true });
+// Start clean: screenshots from an earlier run must not be mistaken for this one.
+for (const f of readdirSync(OUT)) if (f.endsWith('.png')) rmSync(`${OUT}/${f}`);
 
 const run = Date.now().toString(36);
 const password = `E2e-${randomBytes(9).toString('base64url')}`;
