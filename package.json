@@ -20,7 +20,7 @@
     "build": "npm run build --workspace frontend",
     "db:seed:demo": "npm run db:seed:demo --workspace backend",
     "db:encrypt": "npm run db:encrypt --workspace backend",
-    "lint": "oxlint -c .oxlintrc.json --deny-warnings backend/src backend/scripts backend/tests frontend/src scripts",
+    "lint": "oxlint -c scripts/oxlint.json --deny-warnings backend/src backend/scripts backend/tests frontend/src scripts",
     "check:secrets": "node scripts/check-secrets.mjs",
     "check:links": "node scripts/check-links.mjs",
     "docs:api": "npm run docs:api --workspace backend --",

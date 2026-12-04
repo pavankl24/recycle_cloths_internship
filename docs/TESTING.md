@@ -76,7 +76,7 @@ npm test
 - **TypeScript strict** in every package (`noUncheckedIndexedAccess`,
   `noUnusedLocals`).
 - **oxlint** with correctness rules, React hooks rules and jsx-a11y
-  (`.oxlintrc.json`). Three reviewed false positives are annotated inline.
+  (`scripts/oxlint.json`). Three reviewed false positives are annotated inline.
 - **Secret scan** (`scripts/check-secrets.mjs --self-test` proves its rules
   still fire).
 - **Generated docs check:** CI fails if `docs/API.md` / `openapi.json` do not

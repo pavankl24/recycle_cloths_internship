@@ -162,7 +162,7 @@ Targets are for the operator to set; the platform reports the numbers.
 | NFR-4 | `components/ui/*` | Lighthouse accessibility 100 (PERFORMANCE.md); oxlint jsx-a11y |
 | NFR-5 | `wrangler.jsonc` files | DEPLOYMENT.md (free-tier limits) |
 | NFR-6 | `donationStateMachine.ts` (row locks), `jobs.service.ts`, `db/client.ts` (connect retry) | race tests; idempotent job tests; 503 test in `security.test.ts` |
-| NFR-7 | `.github/workflows/ci.yml`, `.oxlintrc.json`, `scripts/gen-api-docs.ts` | CI workflow; TESTING.md |
+| NFR-7 | `.github/workflows/ci.yml`, `scripts/oxlint.json`, `scripts/gen-api-docs.ts` | CI workflow; TESTING.md |
 
 ## Out of scope
 

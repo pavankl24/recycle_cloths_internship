@@ -1,5 +1,5 @@
 {
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "$schema": "../node_modules/oxlint/configuration_schema.json",
   "plugins": ["eslint", "typescript", "unicorn", "oxc", "react", "jsx-a11y"],
   "categories": { "correctness": "error" },
   "env": { "browser": true, "node": true, "es2024": true },
@@ -16,6 +16,5 @@
     "react/exhaustive-effect-dependencies": "off",
     "jsx-a11y/prefer-tag-over-role": "off",
     "jsx-a11y/no-autofocus": "off"
-  },
-  "ignorePatterns": ["**/dist/**", "**/node_modules/**", "**/.wrangler/**", "docs/**"]
+  }
 }

@@ -43,7 +43,7 @@ vulnerability) rather than a public issue.
 | Donor rights | JSON export and account deletion (anonymization) | `GET /donor/export`, `DELETE /donor/account` |
 | Rate limits | Added per-IP limits on public list routes | `middleware/rateLimit.ts` `limitPublic` |
 | Database errors | An unreachable database returns a retryable 503 instead of a 500 | `middleware/errorHandler.ts` |
-| Dependencies | Direct dependencies pinned to exact versions; `npm audit` reviewed; history scanned for secrets | `package.json` files, `.npmrc`, `scripts/check-secrets.mjs` |
+| Dependencies | Direct dependencies pinned to exact versions; `npm audit` reviewed; history scanned for secrets | `package.json` files, `scripts/check-secrets.mjs` |
 | Fonts | Google Fonts replaced by self-hosted files (no third-party requests, strict CSP possible) | `frontend/src/main.tsx` |
 
 Test results are recorded in [RELEASE_REPORT.md](RELEASE_REPORT.md).
@@ -358,8 +358,8 @@ Cloudflare WAF rate-limiting rule (the free plan includes one rule).
 
 ## Dependencies and secrets
 
-- **Pinned versions:** every direct dependency uses an exact version and
-  `.npmrc` sets `save-exact=true`; `package-lock.json` pins the rest. CI
+- **Pinned versions:** every direct dependency uses an exact version (add
+  new ones with `npm install --save-exact`); `package-lock.json` pins the rest. CI
   installs with `npm ci`.
 - **No unused dependencies:** each declared package was checked for use.
 - **`npm audit` (3 December 2026):** 3 high-severity findings, all one

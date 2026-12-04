@@ -70,14 +70,14 @@ if (process.argv.includes('--self-test')) {
 const mask = (line) => line.trim().slice(0, 200).replace(/([=:]\s*["']?)([^\s"'`]{4})[^\s"'`]{4,}/g, '$1$2••••');
 
 /**
- * Reviewed exceptions: .secret-scan-allow lists a fingerprint (first 16 hex
+ * Reviewed exceptions: scripts/secret-scan-allow.txt lists a fingerprint (first 16 hex
  * chars of SHA-256 of the trimmed line) per line, with a comment saying why it
  * is not a secret. A fingerprint covers exactly that line text, nothing else.
  */
 const fingerprint = (line) => createHash('sha256').update(line.trim()).digest('hex').slice(0, 16);
 const allowed = new Set(
-  existsSync('.secret-scan-allow')
-    ? readFileSync('.secret-scan-allow', 'utf8')
+  existsSync('scripts/secret-scan-allow.txt')
+    ? readFileSync('scripts/secret-scan-allow.txt', 'utf8')
         .split('\n')
         .map((l) => l.replace(/#.*/, '').trim())
         .filter(Boolean)
@@ -136,7 +136,7 @@ for (const line of log.split('\n')) {
   }
 }
 console.log(`Commits scanned: ${commits}`);
-if (allowedHits) console.log(`Allowed by .secret-scan-allow (reviewed): ${allowedHits} match(es).`);
+if (allowedHits) console.log(`Allowed by scripts/secret-scan-allow.txt (reviewed): ${allowedHits} match(es).`);
 
 if (findings) {
   console.log(`\n${findings} possible secret(s) found. Rotate anything real, then remove it from history.`);
