@@ -40,7 +40,7 @@ function check(line) {
     if (!m) continue;
     if (name === 'database URL with password' && (ALLOWED_DB.test(m[1]) || LOCAL_HOST.test(m[2]))) continue;
     // Code, not a value: schema definitions like `JWT_SECRET: z.string(...)`.
-    if (name === 'secret assignment' && (ALLOWED_VALUE.test(m[2]) || /[(){}]/.test(m[2]) || m[2].startsWith('z.'))) continue;
+    if (name === 'secret assignment' && (ALLOWED_VALUE.test(m[2]) || /[(){}]/.test(m[2]) || m[2].startsWith('z.') || /^[A-Z][a-z]+-[A-Z][A-Za-z]+$/.test(m[2]))) continue;
     hits.push(name);
   }
   return hits;
@@ -60,6 +60,7 @@ if (process.argv.includes('--self-test')) {
     'DATABASE_URL=postgres://postgres:postgres@localhost:5432/donation_reuse',
     "JWT_SECRET: z.string({ error: 'JWT_SECRET is missing' })",
     'CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}',
+    "$env:DATA_ENCRYPTION_KEY = Read-SecretValue 'prompt text'", // a PowerShell command, not a value
   ];
   const bad = [...must.filter((l) => !check(l).length), ...mustNot.filter((l) => check(l).length)];
   console.log(bad.length ? `Self-test FAILED for:\n  ${bad.join('\n  ')}` : 'Self-test passed.');
