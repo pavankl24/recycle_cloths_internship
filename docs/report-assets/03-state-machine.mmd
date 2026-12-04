@@ -1,0 +1,25 @@
+stateDiagram-v2
+  [*] --> DRAFT
+  DRAFT --> REQUESTED : donor sends
+  DRAFT --> CANCELLED : donor
+  REQUESTED --> ACCEPTED : NGO
+  REQUESTED --> REJECTED : NGO
+  REQUESTED --> CANCELLED : donor
+  REQUESTED --> EXPIRED : 5 days
+  ACCEPTED --> SCHEDULED : slot agreed
+  ACCEPTED --> CANCELLED : donor
+  ACCEPTED --> REJECTED : NGO backs out
+  SCHEDULED --> COLLECTED : NGO
+  SCHEDULED --> CANCELLED : donor
+  SCHEDULED --> REJECTED : NGO backs out
+  COLLECTED --> DISTRIBUTED : NGO
+  REJECTED --> REQUESTED : another NGO
+  EXPIRED --> REQUESTED : another NGO
+  REQUESTED --> DISPUTED : complaint
+  ACCEPTED --> DISPUTED : complaint
+  SCHEDULED --> DISPUTED : complaint
+  COLLECTED --> DISPUTED : complaint
+  DISPUTED --> REQUESTED : admin restores
+  DISPUTED --> CANCELLED : admin cancels
+  DISTRIBUTED --> [*]
+  CANCELLED --> [*]

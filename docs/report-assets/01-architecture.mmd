@@ -1,0 +1,15 @@
+flowchart LR
+  subgraph Browser
+    SPA["React single-page app"]
+  end
+  subgraph Cloudflare
+    WEB["Website Worker<br/>(static assets, CSP headers)"]
+    API["API Worker<br/>(Hono, zod)"]
+    CRON(("Hourly<br/>cron"))
+    HD["Hyperdrive<br/>(pool + cache)"]
+  end
+  NEON[("Neon PostgreSQL")]
+  SPA -->|HTML, JS, CSS| WEB
+  SPA -->|JSON over HTTPS| API
+  CRON --> API
+  API --> HD --> NEON

@@ -1,0 +1,10 @@
+sequenceDiagram
+  participant B as Browser
+  participant A as API
+  B->>A: POST /auth/login
+  A-->>B: access token (15 min, kept in memory) + refresh token (sessionStorage)
+  B->>A: API calls with Bearer access token
+  Note over B,A: access token expires
+  B->>A: POST /auth/refresh (refresh token)
+  A-->>B: new access token + NEW refresh token (old one revoked)
+  Note over A: an old refresh token used again ends the whole session family

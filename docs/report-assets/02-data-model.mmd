@@ -1,0 +1,19 @@
+erDiagram
+  users ||--o| organizations : "owns (NGO)"
+  users ||--o{ addresses : owns
+  users ||--o{ donations : donates
+  users ||--o{ notifications : receives
+  users ||--o{ refresh_tokens : sessions
+  organizations ||--o{ org_categories : accepts
+  categories ||--o{ org_categories : ""
+  organizations ||--o{ collection_requests : receives
+  organizations ||--o{ donations : handles
+  addresses ||--o{ donations : "pickup at"
+  donations ||--o{ donation_items : contains
+  categories ||--o{ donation_items : ""
+  donations ||--o{ collection_requests : "sent as"
+  donations ||--o{ status_history : timeline
+  donations ||--o{ slot_proposals : slots
+  donations ||--o| ratings : ""
+  donations ||--o{ complaints : ""
+  users ||--o{ admin_actions : "audit log"

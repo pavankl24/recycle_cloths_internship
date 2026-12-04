@@ -1,0 +1,13 @@
+sequenceDiagram
+  participant B as Browser
+  participant W as API Worker
+  participant H as Hyperdrive
+  participant P as PostgreSQL
+  B->>W: POST /donations/:id/request (Bearer token)
+  W->>W: headers, HTTPS, CORS, body limit
+  W->>W: verify JWT (HS256)
+  W->>H: check account (role, status, token version)
+  H->>P: pooled connection
+  W->>W: rate limit, zod validation
+  W->>H: BEGIN, lock row, transition, history, notifications, COMMIT
+  W-->>B: 200 JSON
