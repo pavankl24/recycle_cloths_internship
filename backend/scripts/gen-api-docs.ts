@@ -1,0 +1,217 @@
+/**
+ * Generates docs/API.md and docs/openapi.json from the route catalog
+ * (src/routes/catalog.ts) and the zod schemas the routes actually validate
+ * with. tests/authz.test.ts guarantees the catalog lists every route.
+ *
+ *   npm run docs:api            # write both files
+ *   npm run docs:api -- --check # exit 1 if they are out of date (CI)
+ */
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
+import { ROUTES, type RouteSpec } from '../src/routes/catalog';
+
+const docs = (p: string) => fileURLToPath(new URL(`../../docs/${p}`, import.meta.url));
+const check = process.argv.includes('--check');
+
+type JsonSchema = Record<string, unknown>;
+const schemaOf = (s: z.ZodType): JsonSchema => {
+  const out = z.toJSONSchema(s, { io: 'input', unrepresentable: 'any' }) as JsonSchema;
+  delete out.$schema;
+  return out;
+};
+
+const accessText = (r: RouteSpec) =>
+  r.access === 'public' ? 'Public' : r.access === 'auth' ? 'Any signed-in user' : r.access.map((x) => x[0]!.toUpperCase() + x.slice(1)).join(', ');
+const openApiPath = (p: string) => p.replace(/:(\w+)/g, '{$1}');
+
+// ── OpenAPI 3.1 ─────────────────────────────────────────────────────────────
+const paths: Record<string, Record<string, unknown>> = {};
+for (const r of ROUTES) {
+  const params = [...r.path.matchAll(/:(\w+)/g)].map((m) => ({
+    name: m[1],
+    in: 'path',
+    required: true,
+    schema: r.path.startsWith('/admin/categories') && m[1] === 'id' ? { type: 'integer' } : { type: 'string', format: 'uuid' },
+  }));
+  const query = r.query ? schemaOf(r.query) : null;
+  const queryParams = query && query.properties
+    ? Object.entries(query.properties as Record<string, JsonSchema>).map(([name, schema]) => ({
+        name,
+        in: 'query',
+        required: ((query.required as string[] | undefined) ?? []).includes(name) && !('default' in schema),
+        schema,
+      }))
+    : [];
+  const op: Record<string, unknown> = {
+    tags: [r.tag],
+    summary: r.summary,
+    description: [r.notes, r.owned ? 'Owner-scoped: another user gets 404.' : null, `Access: ${accessText(r)}.`].filter(Boolean).join('\n\n'),
+    ...(r.access === 'public' ? { security: [] } : {}),
+    parameters: [...params, ...queryParams],
+    ...(r.body
+      ? { requestBody: { required: true, content: { 'application/json': { schema: schemaOf(r.body), ...(r.example ? { example: r.example } : {}) } } } }
+      : {}),
+    responses: {
+      [String(r.ok)]: { description: r.returns },
+      ...(r.access !== 'public' ? { '401': { $ref: '#/components/responses/Unauthorized' } } : {}),
+      ...(Array.isArray(r.access) ? { '403': { $ref: '#/components/responses/Forbidden' } } : {}),
+      ...(r.body || r.query ? { '422': { $ref: '#/components/responses/ValidationError' } } : {}),
+      ...(r.limit ? { '429': { $ref: '#/components/responses/RateLimited' } } : {}),
+    },
+  };
+  (paths[openApiPath(r.path)] ??= {})[r.method.toLowerCase()] = op;
+}
+
+const errorSchema = {
+  type: 'object',
+  required: ['error'],
+  properties: {
+    error: {
+      type: 'object',
+      required: ['code', 'message'],
+      properties: {
+        code: { type: 'string', examples: ['VALIDATION_ERROR'] },
+        message: { type: 'string' },
+        details: { type: 'array', items: { type: 'object', properties: { field: { type: 'string' }, message: { type: 'string' } } } },
+      },
+    },
+  },
+};
+const errorResponse = (description: string) => ({ description, content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } });
+
+const openapi = {
+  openapi: '3.1.0',
+  info: {
+    title: 'Donate & Reuse API',
+    version: '6.0.0',
+    description: 'Generated from backend/src/routes/catalog.ts by backend/scripts/gen-api-docs.ts. Do not edit by hand.',
+  },
+  servers: [{ url: 'http://localhost:8787', description: 'Local (wrangler dev)' }, { url: 'https://donation-reuse-api.{subdomain}.workers.dev', variables: { subdomain: { default: 'your-subdomain' } } }],
+  security: [{ bearerAuth: [] }],
+  tags: [...new Set(ROUTES.map((r) => r.tag))].map((name) => ({ name })),
+  paths,
+  components: {
+    securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
+    schemas: { Error: errorSchema },
+    responses: {
+      Unauthorized: errorResponse('No token, an invalid or expired token, or a revoked session (UNAUTHORIZED, TOKEN_EXPIRED, SESSION_REVOKED).'),
+      Forbidden: errorResponse('Signed in with a role that may not use this route (FORBIDDEN), or the account is suspended (ACCOUNT_SUSPENDED).'),
+      ValidationError: errorResponse('Some fields are missing or invalid (VALIDATION_ERROR, with details per field).'),
+      RateLimited: errorResponse('Too many requests (RATE_LIMITED, with a Retry-After header).'),
+    },
+  },
+};
+
+// ── Markdown ────────────────────────────────────────────────────────────────
+const md: string[] = [];
+md.push(`# API reference
+
+<!-- Generated by backend/scripts/gen-api-docs.ts from backend/src/routes/catalog.ts. Do not edit by hand: run \`npm run docs:api\`. -->
+
+The machine-readable version is [openapi.json](openapi.json) (OpenAPI 3.1).
+
+- **Base URL:** \`http://localhost:8787\` locally; \`https://donation-reuse-api.<subdomain>.workers.dev\` in production.
+- **Format:** JSON request and response bodies (CSV for \`*.csv\` routes). Bodies are limited to 32 KB.
+- **Authentication:** \`Authorization: Bearer <access token>\`. Access tokens last 15 minutes; renew them with \`POST /auth/refresh\` (see [SECURITY.md](SECURITY.md#sessions-and-tokens)).
+- **Ids:** UUIDs, except category ids (integers). A malformed id is treated as "not found".
+- **Pagination:** list routes take \`page\` (from 1) and \`pageSize\` (1–50) and return \`{ items, total, page, pageSize, totalPages }\`.
+
+## Errors
+
+Every error has the same shape:
+
+\`\`\`json
+{ "error": { "code": "VALIDATION_ERROR", "message": "Some fields are missing or invalid.", "details": [{ "field": "email", "message": "Enter a valid email address." }] } }
+\`\`\`
+
+| Status | Meaning | Common codes |
+| --- | --- | --- |
+| 400 | Malformed request (bad JSON) | \`BAD_REQUEST\` |
+| 401 | Not signed in, token invalid/expired, session revoked, wrong credentials | \`UNAUTHORIZED\`, \`TOKEN_EXPIRED\`, \`SESSION_REVOKED\`, \`INVALID_CREDENTIALS\`, \`INVALID_REFRESH_TOKEN\` |
+| 403 | Wrong role, suspended account, demo-account restriction, HTTPS required | \`FORBIDDEN\`, \`ACCOUNT_SUSPENDED\`, \`DEMO_ACCOUNT\`, \`HTTPS_REQUIRED\` |
+| 404 | Does not exist **or is not yours** (the API never confirms other people's resources) | \`NOT_FOUND\` |
+| 409 | Conflicts with the current state (illegal status move, duplicate, active donations) | \`CONFLICT\`, \`INVALID_TRANSITION\`, \`ACTIVE_DONATIONS\`, … |
+| 413 | Body over 32 KB | \`PAYLOAD_TOO_LARGE\` |
+| 422 | Well-formed but invalid fields (\`details\` lists them) | \`VALIDATION_ERROR\` |
+| 429 | Rate limit, login lockout or OTP limits (\`Retry-After\` header) | \`RATE_LIMITED\`, \`LOGIN_LOCKED\`, \`OTP_COOLDOWN\` |
+| 503 | Database waking up or unreachable; retry shortly | \`DATABASE_UNAVAILABLE\` |
+
+## Endpoints
+
+| Method | Path | Access | Summary |
+| --- | --- | --- | --- |
+${ROUTES.map((r) => `| ${r.method} | [\`${r.path}\`](#${(r.method + '-' + r.path).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}) | ${accessText(r)} | ${r.summary} |`).join('\n')}
+`);
+
+const fieldTable = (schema: JsonSchema): string => {
+  const props = (schema.properties ?? {}) as Record<string, JsonSchema>;
+  const required = new Set((schema.required as string[] | undefined) ?? []);
+  const rows = Object.entries(props).map(([name, s]) => {
+    const type = s.enum
+      ? (s.enum as unknown[]).map((v) => `\`${JSON.stringify(v)}\``).join(' \\| ')
+      : s.anyOf
+        ? (s.anyOf as JsonSchema[]).map((a) => (a.type as string) ?? (a.const !== undefined ? JSON.stringify(a.const) : 'object')).join(' \\| ')
+        : s.const !== undefined
+          ? `\`${JSON.stringify(s.const)}\``
+          : ((s.type as string) ?? 'any') + (s.type === 'array' && (s.items as JsonSchema | undefined)?.type ? ` of ${(s.items as JsonSchema).type}` : '');
+    const limits = [
+      s.minLength !== undefined && `min ${s.minLength} chars`,
+      s.maxLength !== undefined && `max ${s.maxLength} chars`,
+      s.minimum !== undefined && `≥ ${s.minimum}`,
+      s.maximum !== undefined && `≤ ${s.maximum}`,
+      s.maxItems !== undefined && `max ${s.maxItems} items`,
+      s.default !== undefined && `default ${JSON.stringify(s.default)}`,
+      s.format && `${s.format}`,
+    ].filter(Boolean).join(', ');
+    return `| \`${name}\` | ${type} | ${required.has(name) && s.default === undefined ? 'yes' : ''} | ${limits} |`;
+  });
+  return rows.length ? `| Field | Type | Required | Rules |\n| --- | --- | --- | --- |\n${rows.join('\n')}` : '';
+};
+
+for (const tag of [...new Set(ROUTES.map((r) => r.tag))]) {
+  md.push(`\n## ${tag}\n`);
+  for (const r of ROUTES.filter((x) => x.tag === tag)) {
+    md.push(`### ${r.method} ${r.path}\n`);
+    md.push(`${r.summary}\n`);
+    md.push(`- **Access:** ${accessText(r)}${r.owned ? ' (own resources only; anyone else gets 404)' : ''}`);
+    if (r.limit) md.push(`- **Rate limit:** ${r.limit === 'auth' ? '10 / minute per IP' : r.limit === 'public' ? '120 / minute per IP' : '60 writes / minute per user'}`);
+    md.push(`- **Success:** \`${r.ok}\` — ${r.returns}`);
+    if (r.notes) md.push(`- **Notes:** ${r.notes}`);
+    if (r.query) {
+      const t = fieldTable(schemaOf(r.query));
+      if (t) md.push(`\n**Query parameters**\n\n${t}`);
+    }
+    if (r.body) {
+      const t = fieldTable(schemaOf(r.body));
+      if (t) md.push(`\n**Body**\n\n${t}`);
+    }
+    if (r.example) md.push(`\n**Example body**\n\n\`\`\`json\n${JSON.stringify(r.example, null, 2)}\n\`\`\``);
+    md.push('');
+  }
+}
+
+const outputs: [string, string][] = [
+  [docs('API.md'), md.join('\n').replace(/\n{3,}/g, '\n\n')],
+  [docs('openapi.json'), JSON.stringify(openapi, null, 2) + '\n'],
+];
+let stale = false;
+for (const [file, content] of outputs) {
+  if (check) {
+    let current = '';
+    try {
+      current = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+    } catch {
+      /* missing */
+    }
+    if (current !== content) {
+      console.error(`${file} is out of date: run npm run docs:api`);
+      stale = true;
+    }
+  } else {
+    writeFileSync(file, content);
+    console.log(`Wrote ${file}`);
+  }
+}
+if (stale) process.exit(1);
+console.log(`${ROUTES.length} routes.`);

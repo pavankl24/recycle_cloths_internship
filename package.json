@@ -22,7 +22,8 @@
     "db:encrypt": "npm run db:encrypt --workspace backend",
     "lint": "oxlint -c .oxlintrc.json --deny-warnings backend/src backend/scripts backend/tests frontend/src scripts",
     "check:secrets": "node scripts/check-secrets.mjs",
-    "check:links": "node scripts/check-links.mjs"
+    "check:links": "node scripts/check-links.mjs",
+    "docs:api": "npm run docs:api --workspace backend --"
   },
   "devDependencies": {
     "autocannon": "9.0.0",

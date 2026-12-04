@@ -31,7 +31,7 @@ vulnerability) rather than a public issue.
 
 | Area | What changed | Enforced / proven by |
 | --- | --- | --- |
-| Authorization | Route catalog lists all 84 routes with their access policy; a test calls every one without a token, with every wrong role, and as another owner | `backend/src/routes/catalog.ts`, `backend/tests/authz.test.ts` |
+| Authorization | Route catalog lists all 86 routes with their access policy; a test calls every one without a token, with every wrong role, and as another owner | `backend/src/routes/catalog.ts`, `backend/tests/authz.test.ts` |
 | Sessions | 15-minute access JWT + rotating refresh token with reuse detection; token version checked on every request | `backend/src/services/token.service.ts`, `backend/src/middleware/auth.ts` |
 | Password change | New `POST /users/me/password`; ends every other session | `auth.service.ts` `changePassword`, `tests/security.test.ts` |
 | Login | Lockout after 5 failures per email (15 min), same answer for unknown emails | `auth.service.ts` `login`, migration 009 `auth_throttle` |

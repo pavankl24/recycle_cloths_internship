@@ -12,7 +12,8 @@
     "test": "vitest run",
     "db:demo": "tsx scripts/demo-dataset.ts",
     "db:encrypt": "tsx scripts/encrypt-pii.ts",
-    "db:seed:demo": "tsx scripts/seed-demo.ts"
+    "db:seed:demo": "tsx scripts/seed-demo.ts",
+    "docs:api": "tsx scripts/gen-api-docs.ts"
   },
   "dependencies": {
     "@hono/zod-validator": "0.9.1",

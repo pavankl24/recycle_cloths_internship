@@ -74,6 +74,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: API docs are up to date
+        run: npm run docs:api -- --check
+
       - name: Secret scan (tree and history)
         run: node scripts/check-secrets.mjs --self-test && npm run check:secrets
 
