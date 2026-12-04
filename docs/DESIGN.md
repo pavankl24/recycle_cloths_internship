@@ -4,8 +4,8 @@ The goal is a warm, hopeful and trustworthy look, closer to a community noticebo
 dashboard. Pages should be readable for every age group, comfortable on a ₹8,000 phone, and calm
 rather than busy.
 
-Tokens live in [`frontend/src/index.css`](frontend/src/index.css) (Tailwind v4 `@theme`). Components
-live in [`frontend/src/components/ui`](frontend/src/components/ui); import them from
+Tokens live in [`frontend/src/index.css`](../frontend/src/index.css) (Tailwind v4 `@theme`). Components
+live in [`frontend/src/components/ui`](../frontend/src/components/ui); import them from
 `components/ui`.
 
 ---
