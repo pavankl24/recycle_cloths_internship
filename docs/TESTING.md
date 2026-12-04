@@ -16,7 +16,7 @@ What is tested, how to run it, and what is **not** covered.
 
 | Check | Command | Last local result (4 Dec 2026) |
 | --- | --- | --- |
-| Backend tests (Vitest, real PostgreSQL) | `npm test` | **224 passed, 0 failed** (5 files) |
+| Backend tests (Vitest, real PostgreSQL) | `npm test` | **225 passed, 0 failed** (5 files) |
 | Typecheck (backend, scripts, tests, frontend) | `npm run typecheck` | no errors |
 | Lint (oxlint, warnings are errors) | `npm run lint` | no findings |
 | Secret scan (tree + history) | `npm run check:secrets` | none (one reviewed allowlisted test value) |
@@ -56,7 +56,7 @@ npm test
 | `scheduling.test.ts` | 34 | slot rules (time window, IST hours, length, lead time); scheduling transitions; rescheduling cap; accept races; ratings; idempotent hourly jobs (reminder, missed pickup, rating nudge); history filters and CSV; pickup address privacy over the whole lifecycle |
 | `admin.test.ts` | 21 | complaint lifecycle and disputes; admin-only routes; KPI formulas against a hand-built fixture; category rules; suspension; CSV formula-injection; dashboard queries under 3 s on the demo dataset |
 | `authz.test.ts` | 37 | the route-by-route authorization matrix (next section) |
-| `security.test.ts` | 26 | sessions (short access token, hashed refresh tokens, rotation, reuse detection, race inside the grace window, logout, password change revokes all sessions, demo accounts, suspended accounts, forged and `alg: none` tokens); generic login errors; lockout for real and unknown emails; per-IP rate limit; encryption at rest; NGO and donor privacy; security headers; CORS; 413; HTTPS required outside development; 503 when the database is unreachable; configuration checks (weak secrets, `*` origins); donor export and deletion |
+| `security.test.ts` | 27 | sessions (short access token, hashed refresh tokens, rotation, reuse detection, race inside the grace window, logout, password change revokes all sessions, demo accounts, suspended accounts, forged and `alg: none` tokens); generic login errors; lockout for real and unknown emails; per-IP rate limit; encryption at rest; NGO and donor privacy; security headers; CORS; 413; HTTPS required outside development; 503 when the database is unreachable; configuration checks (weak secrets, `*` origins); donor export and deletion |
 
 ## The authorization matrix
 
