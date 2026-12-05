@@ -163,7 +163,7 @@ export function ItemsStep({
       {/* Running summary */}
       <aside aria-label="Summary" className="xl:sticky xl:top-24 xl:self-start">
         <Card tone="forest">
-          <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-forest-700">
+          <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-brand-700">
             <BoxIcon size={18} /> Your donation
           </p>
           <p className="mt-2 font-display text-4xl font-semibold tabular-nums" aria-live="polite">

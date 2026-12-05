@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { useAuth } from '../../auth/AuthContext';
 import { ChevronRightIcon, GiftIcon, PinIcon, SearchIcon, UserIcon } from '../../components/icons';
 import { EmptyDonationsArt } from '../../components/illustrations';
-import { PageHeader } from '../../components/PageHeader';
+import { WelcomeBanner } from '../../components/WelcomeBanner';
 import { SetupNudge } from '../../components/SetupNudge';
 import { ButtonLink, Card, EmptyState, Skeleton, SkeletonCard } from '../../components/ui';
 import { useFetch } from '../../hooks/useFetch';
@@ -26,7 +26,7 @@ export function DonorHome() {
 
   return (
     <>
-      <PageHeader eyebrow="Namaste," title={`${user?.name.split(' ')[0] ?? 'Friend'} 👋`} description="Thank you for choosing to give. Here’s everything in one place." />
+      <WelcomeBanner eyebrow="Namaste," title={user?.name.split(' ')[0] ?? 'Friend'} description="Thank you for choosing to give. Here’s everything in one place." />
 
       <SetupNudge />
 
@@ -40,7 +40,7 @@ export function DonorHome() {
         ) : profile?.defaultAddress ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-wide text-forest-700">Default pickup address</p>
+              <p className="text-sm font-semibold uppercase tracking-wide text-brand-700">Default pickup address</p>
               <p className="mt-1 text-lg font-medium">
                 {profile.defaultAddress.line1}, {profile.defaultAddress.city} – {profile.defaultAddress.pincode}
               </p>
@@ -52,7 +52,7 @@ export function DonorHome() {
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-lg font-semibold text-terracotta-700">Add a pickup address</p>
+              <p className="text-lg font-semibold text-aqua-700">Add a pickup address</p>
               <p className="text-base text-ink-700">You’ll need one before sending your first donation.</p>
             </div>
             <ButtonLink to="/donor/addresses" variant="accent" size="sm">
@@ -66,7 +66,7 @@ export function DonorHome() {
         {quick.map((q) => (
           <Link key={q.to} to={q.to} className="group rounded-2xl">
             <Card interactive className="flex h-full items-center gap-4">
-              <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-forest-50 text-forest-700 ring-1 ring-forest-100">
+              <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand-600 to-indigo-600 text-white shadow-glow transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110">
                 <q.icon />
               </span>
               <span className="min-w-0 flex-1">
@@ -82,7 +82,7 @@ export function DonorHome() {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <h2 className="font-display text-2xl font-semibold">My donations</h2>
         {recent && recent.total > 0 && (
-          <Link to="/donor/donations" className="font-semibold text-forest-700 underline underline-offset-4">
+          <Link to="/donor/donations" className="font-semibold text-brand-700 underline underline-offset-4">
             See all {recent.total}
           </Link>
         )}

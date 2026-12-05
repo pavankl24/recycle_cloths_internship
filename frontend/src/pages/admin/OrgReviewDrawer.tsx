@@ -95,7 +95,7 @@ export function OrgReviewDrawer({ orgId, onClose, onChanged }: { orgId: string |
 
             <Section title="Contact & location">
               <Item k="Contact person" v={org.contactPerson ?? '—'} />
-              <Item k="Contact mobile" v={org.contactPhone ? <a className="inline-flex items-center gap-1.5 font-medium text-forest-700 underline" href={`tel:${org.contactPhone}`}><PhoneIcon size={18} />{formatPhone(org.contactPhone)}</a> : '—'} />
+              <Item k="Contact mobile" v={org.contactPhone ? <a className="inline-flex items-center gap-1.5 font-medium text-brand-700 underline" href={`tel:${org.contactPhone}`}><PhoneIcon size={18} />{formatPhone(org.contactPhone)}</a> : '—'} />
               <Item k="Address" v={org.address ? [org.address.line1, org.address.landmark, `${org.address.city} – ${org.address.pincode}`].filter(Boolean).join(', ') : '—'} />
               <Item k="Website" v={org.website ? <ExternalLink href={org.website} icon={<GlobeIcon size={18} />} /> : '—'} />
               <Item k="Document" v={org.documentUrl ? <ExternalLink href={org.documentUrl} icon={<DocIcon size={18} />} label="Open document link" /> : 'Not provided'} />
@@ -104,7 +104,7 @@ export function OrgReviewDrawer({ orgId, onClose, onChanged }: { orgId: string |
             {data.account && (
               <Section title="Account">
                 <Item k="Name" v={data.account.name} />
-                <Item k="Email" v={<a className="inline-flex items-center gap-1.5 font-medium text-forest-700 underline" href={`mailto:${data.account.email}`}><MailIcon size={18} />{data.account.email}</a>} />
+                <Item k="Email" v={<a className="inline-flex items-center gap-1.5 font-medium text-brand-700 underline" href={`mailto:${data.account.email}`}><MailIcon size={18} />{data.account.email}</a>} />
                 <Item k="Joined" v={formatDate(data.account.createdAt)} />
               </Section>
             )}
@@ -119,7 +119,7 @@ export function OrgReviewDrawer({ orgId, onClose, onChanged }: { orgId: string |
                 <Button size="sm" variant={org.suspended ? 'secondary' : 'danger'} onClick={() => setSuspending(true)}>
                   {org.suspended ? 'Unsuspend…' : 'Suspend…'}
                 </Button>
-                <Link to={`/admin/donations?orgId=${org.id}`} className="inline-flex min-h-11 items-center font-semibold text-forest-700 underline underline-offset-4">
+                <Link to={`/admin/donations?orgId=${org.id}`} className="inline-flex min-h-11 items-center font-semibold text-brand-700 underline underline-offset-4">
                   See its donations
                 </Link>
               </div>
@@ -260,7 +260,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
       <h3 className="mb-2 font-display text-lg font-semibold">{title}</h3>
-      <dl className="divide-y divide-cream-300/60 rounded-2xl bg-cream-100/70 px-4 ring-1 ring-inset ring-cream-300/60">{children}</dl>
+      <dl className="divide-y divide-mist-300/60 rounded-2xl bg-mist-100/70 px-4 ring-1 ring-inset ring-mist-300/60">{children}</dl>
     </section>
   );
 }
@@ -276,7 +276,7 @@ function Item({ k, v, mono }: { k: string; v: ReactNode; mono?: boolean }) {
 
 function ExternalLink({ href, icon, label }: { href: string; icon: ReactNode; label?: string }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1.5 break-all font-medium text-forest-700 underline">
+    <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1.5 break-all font-medium text-brand-700 underline">
       {icon}
       {label ?? href}
       <span className="sr-only">(opens in a new tab)</span>
@@ -285,7 +285,7 @@ function ExternalLink({ href, icon, label }: { href: string; icon: ReactNode; la
 }
 
 const DECISION_META: Record<VerificationLogEntry['decision'], { label: string; dot: string }> = {
-  approve: { label: 'Approved', dot: 'bg-forest-600' },
+  approve: { label: 'Approved', dot: 'bg-brand-600' },
   reject: { label: 'Rejected', dot: 'bg-danger-600' },
   revoke: { label: 'Verification revoked', dot: 'bg-danger-600' },
   reopen: { label: 'Resubmitted for review', dot: 'bg-saffron-400' },
@@ -298,20 +298,20 @@ const DECISION_META: Record<VerificationLogEntry['decision'], { label: string; d
  */
 function Timeline({ history, firstSubmittedAt }: { history: VerificationLogEntry[]; firstSubmittedAt: string }) {
   return (
-    <ol className="relative ml-2 space-y-5 border-l-2 border-cream-300 py-1 pl-6">
+    <ol className="relative ml-2 space-y-5 border-l-2 border-mist-300 py-1 pl-6">
       {history.map((h) => (
         <li key={h.id} className="relative">
-          <span className={cx('absolute -left-[1.95rem] top-1.5 size-3.5 rounded-full ring-4 ring-cream-50', DECISION_META[h.decision].dot)} aria-hidden />
+          <span className={cx('absolute -left-[1.95rem] top-1.5 size-3.5 rounded-full ring-4 ring-mist-50', DECISION_META[h.decision].dot)} aria-hidden />
           <p className="font-semibold">
             {DECISION_META[h.decision].label}
             {h.admin && <span className="font-normal text-ink-500"> by {h.admin.name}</span>}
           </p>
           <p className="text-sm text-ink-500">{formatDateTime(h.createdAt)}</p>
-          {h.reason && <p className="mt-1 rounded-xl bg-cream-100 px-3 py-2 text-base text-ink-700">{h.reason}</p>}
+          {h.reason && <p className="mt-1 rounded-xl bg-mist-100 px-3 py-2 text-base text-ink-700">{h.reason}</p>}
         </li>
       ))}
       <li className="relative">
-        <span className="absolute -left-[1.95rem] top-1.5 size-3.5 rounded-full bg-ink-500 ring-4 ring-cream-50" aria-hidden />
+        <span className="absolute -left-[1.95rem] top-1.5 size-3.5 rounded-full bg-ink-500 ring-4 ring-mist-50" aria-hidden />
         <p className="font-semibold">Submitted</p>
         <p className="text-sm text-ink-500">{formatDateTime(firstSubmittedAt)}</p>
       </li>

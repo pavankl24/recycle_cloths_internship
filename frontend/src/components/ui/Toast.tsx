@@ -25,7 +25,7 @@ const icons: Record<ToastTone, ReactNode> = {
 };
 
 const toneClass: Record<ToastTone, string> = {
-  success: 'bg-forest-800 text-white',
+  success: 'bg-brand-800 text-white',
   error: 'bg-danger-700 text-white',
   info: 'bg-ink-900 text-white',
 };

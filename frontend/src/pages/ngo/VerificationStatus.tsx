@@ -70,7 +70,7 @@ export function VerificationStatus() {
             )}
             {status === 'rejected' && (
               <StateCopy title="A few changes are needed" text="Our team couldn’t approve your profile yet. Here’s what they said:">
-                <blockquote className="mt-4 rounded-2xl border-l-4 border-terracotta-500 bg-terracotta-50 px-4 py-3 text-base text-ink-900">
+                <blockquote className="mt-4 rounded-2xl border-l-4 border-aqua-500 bg-aqua-50 px-4 py-3 text-base text-ink-900">
                   {org.rejectionReason}
                 </blockquote>
                 <p className="mt-4 text-base text-ink-700">Update your details and resubmit. It goes straight back into the review queue.</p>
@@ -109,8 +109,8 @@ function Checklist({ items }: { items: { done: boolean; text: string }[] }) {
           <span
             className={
               i.done
-                ? 'grid size-7 place-items-center rounded-full bg-forest-600 text-white'
-                : 'grid size-7 place-items-center rounded-full bg-cream-200 ring-1 ring-cream-300'
+                ? 'grid size-7 place-items-center rounded-full bg-brand-600 text-white'
+                : 'grid size-7 place-items-center rounded-full bg-mist-200 ring-1 ring-mist-300'
             }
           >
             {i.done && <CheckIcon size={16} />}

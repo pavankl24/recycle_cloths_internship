@@ -41,7 +41,7 @@ export function Drawer({
         if (e.target === e.currentTarget) onClose();
       }}
       className={cx(
-        'max-w-none bg-cream-50 p-0 text-ink-900 shadow-lift',
+        'max-w-none bg-mist-50 p-0 text-ink-900 shadow-lift',
         // Phone: bottom sheet
         'mb-0 mt-auto max-h-[92dvh] w-full rounded-t-3xl',
         // Tablet+: right-hand panel
@@ -51,8 +51,8 @@ export function Drawer({
     >
       {open && (
         <div className="flex h-full max-h-[92dvh] flex-col md:max-h-dvh">
-          <div className="mx-auto mt-2.5 h-1.5 w-12 rounded-full bg-cream-300 md:hidden" aria-hidden />
-          <header className="flex items-start justify-between gap-4 border-b border-cream-300/70 px-5 pb-4 pt-4 sm:px-6 md:pt-6">
+          <div className="mx-auto mt-2.5 h-1.5 w-12 rounded-full bg-mist-300 md:hidden" aria-hidden />
+          <header className="flex items-start justify-between gap-4 border-b border-mist-300/70 px-5 pb-4 pt-4 sm:px-6 md:pt-6">
             <div className="min-w-0">
               <h2 id={titleId} className="font-display text-2xl font-semibold">
                 {title}
@@ -63,7 +63,7 @@ export function Drawer({
           </header>
           <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
           {footer && (
-            <footer className="flex flex-col-reverse gap-2 border-t border-cream-300/70 bg-cream-100/80 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:px-6">
+            <footer className="flex flex-col-reverse gap-2 border-t border-mist-300/70 bg-mist-100/80 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:px-6">
               {footer}
             </footer>
           )}

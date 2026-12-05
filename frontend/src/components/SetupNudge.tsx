@@ -18,8 +18,11 @@ export function SetupNudge() {
 
   const next = encodeURIComponent(window.location.pathname);
   return (
-    <div className="mb-6 flex flex-col gap-4 rounded-2xl bg-forest-50 p-4 ring-1 ring-inset ring-forest-100 sm:flex-row sm:items-center sm:p-5" role="status">
-      <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-forest-700 text-white">
+    <div
+      className="mb-6 flex flex-col gap-4 rounded-r-2xl border-l-4 border-brand-500 bg-gradient-to-r from-brand-50 via-brand-50/40 to-transparent p-4 sm:flex-row sm:items-center sm:p-5"
+      role="status"
+    >
+      <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand-600 to-indigo-600 text-white shadow-glow">
         <PhoneIcon />
       </span>
       <div className="min-w-0 flex-1">

@@ -107,7 +107,7 @@ export function RequestCard({ r }: { r: NgoRequestListItem }) {
               </span>
             )}
             {r.expiresAt && (
-              <span className={`inline-flex items-center gap-1 ${hoursLeft !== null && hoursLeft < 24 ? 'font-semibold text-terracotta-700' : ''}`}>
+              <span className={`inline-flex items-center gap-1 ${hoursLeft !== null && hoursLeft < 24 ? 'font-semibold text-aqua-700' : ''}`}>
                 <ClockIcon size={16} /> Reply by {formatDateTime(r.expiresAt)}
               </span>
             )}

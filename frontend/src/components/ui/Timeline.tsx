@@ -17,8 +17,8 @@ export interface TimelineItem {
 }
 
 const dots: Record<TimelineTone, string> = {
-  neutral: 'bg-cream-50 ring-ink-500/40',
-  success: 'bg-forest-600 ring-forest-200',
+  neutral: 'bg-mist-50 ring-ink-500/40',
+  success: 'bg-brand-600 ring-brand-200',
   warning: 'bg-saffron-400 ring-saffron-100',
   danger: 'bg-danger-600 ring-danger-50',
   info: 'bg-sky-600 ring-sky-100',
@@ -35,7 +35,7 @@ export function Timeline({ items, label = 'Timeline' }: { items: TimelineItem[];
         const last = i === items.length - 1;
         return (
           <li key={item.id} className="relative flex gap-4 pb-6 last:pb-0">
-            {!last && <span className="absolute left-[0.6875rem] top-7 h-[calc(100%-1.25rem)] w-0.5 rounded-full bg-cream-300" aria-hidden />}
+            {!last && <span className="absolute left-[0.6875rem] top-7 h-[calc(100%-1.25rem)] w-0.5 rounded-full bg-mist-300" aria-hidden />}
             <span
               className={cx('relative mt-1 size-6 shrink-0 rounded-full ring-4', dots[item.tone ?? 'neutral'])}
               aria-hidden
@@ -47,7 +47,7 @@ export function Timeline({ items, label = 'Timeline' }: { items: TimelineItem[];
                 {item.meta && <> · {item.meta}</>}
               </p>
               {item.body && (
-                <blockquote className="mt-2 rounded-xl bg-cream-200/70 px-3 py-2 text-base text-ink-700 ring-1 ring-inset ring-cream-300/70">
+                <blockquote className="mt-2 rounded-xl bg-mist-200/70 px-3 py-2 text-base text-ink-700 ring-1 ring-inset ring-mist-300/70">
                   {item.body}
                 </blockquote>
               )}

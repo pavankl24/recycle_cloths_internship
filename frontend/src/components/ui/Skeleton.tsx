@@ -7,7 +7,7 @@ export function Skeleton({ className }: { className?: string }) {
       aria-hidden
       className={cx(
         'block animate-shimmer rounded-lg bg-[length:200%_100%]',
-        'bg-[linear-gradient(90deg,var(--color-cream-200)_25%,var(--color-cream-100)_50%,var(--color-cream-200)_75%)]',
+        'bg-[linear-gradient(90deg,var(--color-mist-200)_25%,var(--color-mist-100)_50%,var(--color-mist-200)_75%)]',
         className,
       )}
     />
@@ -17,7 +17,7 @@ export function Skeleton({ className }: { className?: string }) {
 /** A ready-made card-shaped skeleton; `label` is announced to screen readers. */
 export function SkeletonCard({ lines = 3, label = 'Loading…' }: { lines?: number; label?: string }) {
   return (
-    <div className="rounded-2xl bg-cream-50 p-5 ring-1 ring-cream-300/70" role="status" aria-label={label}>
+    <div className="rounded-2xl bg-mist-50 p-5 ring-1 ring-mist-300/70" role="status" aria-label={label}>
       <Skeleton className="h-6 w-2/5" />
       <div className="mt-4 space-y-2.5">
         {Array.from({ length: lines }, (_, i) => (

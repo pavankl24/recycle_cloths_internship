@@ -121,7 +121,7 @@ export function AddressBook() {
           <ul className="grid gap-4 md:grid-cols-2">
             {addresses.map((a) => (
               <li key={a.id}>
-                <Card className={a.isDefault ? 'ring-2 ring-forest-600' : ''}>
+                <Card className={a.isDefault ? 'ring-2 ring-brand-600' : ''}>
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone={a.label === 'Home' ? 'accent' : a.label === 'Work' ? 'info' : 'neutral'}>{a.label}</Badge>
                     {a.isDefault && (
@@ -131,14 +131,14 @@ export function AddressBook() {
                     )}
                   </div>
                   <p className="mt-3 flex gap-2 text-lg font-medium text-ink-900">
-                    <PinIcon className="mt-1 shrink-0 text-forest-600" size={20} />
+                    <PinIcon className="mt-1 shrink-0 text-brand-600" size={20} />
                     <span>{a.line1}</span>
                   </p>
                   {a.landmark && <p className="ml-7 text-base text-ink-500">{a.landmark}</p>}
                   <p className="ml-7 text-base text-ink-700">
                     {a.city} – {a.pincode}
                   </p>
-                  <div className="mt-4 flex flex-wrap gap-2 border-t border-cream-300/70 pt-3">
+                  <div className="mt-4 flex flex-wrap gap-2 border-t border-mist-300/70 pt-3">
                     <Button size="sm" variant="ghost" icon={<EditIcon size={18} />} onClick={() => setEditing(a)} aria-label={`Edit ${a.label} address, ${a.line1}`}>
                       Edit
                     </Button>

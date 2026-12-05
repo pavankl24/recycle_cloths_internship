@@ -24,12 +24,12 @@ export function Stepper({
     <nav aria-label="Progress">
       {/* Phone */}
       <div className="sm:hidden">
-        <p className="text-base font-semibold text-forest-800">
+        <p className="text-base font-semibold text-brand-800">
           Step {current + 1} of {steps.length}
           <span className="font-normal text-ink-500">: {steps[current]?.label}</span>
         </p>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-cream-300/70" aria-hidden>
-          <div className="h-full rounded-full bg-forest-600 transition-[width] duration-300" style={{ width: `${Math.max(8, pct)}%` }} />
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-mist-300/70" aria-hidden>
+          <div className="h-full rounded-full bg-brand-600 transition-[width] duration-300" style={{ width: `${Math.max(8, pct)}%` }} />
         </div>
       </div>
 
@@ -43,9 +43,9 @@ export function Stepper({
             <span
               className={cx(
                 'grid size-10 shrink-0 place-items-center rounded-full text-base font-bold transition-colors duration-200',
-                done && 'bg-forest-600 text-white',
-                active && 'bg-cream-50 text-forest-800 ring-[3px] ring-forest-600',
-                !done && !active && 'bg-cream-200 text-ink-500 ring-1 ring-cream-300',
+                done && 'bg-brand-600 text-white',
+                active && 'bg-mist-50 text-brand-800 ring-[3px] ring-brand-600',
+                !done && !active && 'bg-mist-200 text-ink-500 ring-1 ring-mist-300',
               )}
             >
               {done ? (
@@ -78,7 +78,7 @@ export function Stepper({
               </div>
               {i < steps.length - 1 && (
                 <span
-                  className={cx('mx-2 mt-5 h-0.5 flex-1 rounded-full transition-colors duration-300', done ? 'bg-forest-600' : 'bg-cream-300')}
+                  className={cx('mx-2 mt-5 h-0.5 flex-1 rounded-full transition-colors duration-300', done ? 'bg-brand-600' : 'bg-mist-300')}
                   aria-hidden
                 />
               )}

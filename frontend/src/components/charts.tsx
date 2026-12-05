@@ -24,14 +24,14 @@ export function ChartCard({
   className?: string;
 }) {
   return (
-    <figure className={cx('break-inside-avoid rounded-2xl bg-cream-50 p-5 shadow-soft ring-1 ring-cream-300/70', className)}>
+    <figure className={cx('break-inside-avoid rounded-2xl bg-mist-50 p-5 shadow-soft ring-1 ring-mist-300/70', className)}>
       <figcaption>
         <h2 className="font-display text-xl font-semibold">{title}</h2>
         {description && <p className="mt-0.5 text-sm text-ink-500">{description}</p>}
       </figcaption>
       <div className="mt-4">{children}</div>
       <details className="mt-3 text-sm print:hidden">
-        <summary className="cursor-pointer font-semibold text-forest-700">Show the data</summary>
+        <summary className="cursor-pointer font-semibold text-brand-700">Show the data</summary>
         <DataTable {...table} />
       </details>
     </figure>
@@ -51,7 +51,7 @@ export function DataTable({ head, rows }: { head: string[]; rows: (string | numb
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-cream-300/60">
+        <tbody className="divide-y divide-mist-300/60">
           {rows.map((r, i) => (
             <tr key={i}>
               {r.map((v, j) => (
@@ -83,7 +83,7 @@ export function ColumnChart({ points, label }: { points: { label: string; value:
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`${label}: ${points.map((p) => `${p.label} ${p.value}`).join(', ')}`}>
       {[0, 0.5, 1].map((f) => (
         <g key={f}>
-          <line x1={pad.l} x2={W - pad.r} y1={y(nice * f)} y2={y(nice * f)} className="stroke-cream-300" strokeDasharray={f ? '3 4' : undefined} />
+          <line x1={pad.l} x2={W - pad.r} y1={y(nice * f)} y2={y(nice * f)} className="stroke-mist-300" strokeDasharray={f ? '3 4' : undefined} />
           <text x={pad.l - 6} y={y(nice * f) + 4} textAnchor="end" className="fill-ink-500 text-[11px]">
             {fmt(Math.round(nice * f))}
           </text>
@@ -94,7 +94,7 @@ export function ColumnChart({ points, label }: { points: { label: string; value:
         const h = H - pad.b - y(p.value);
         return (
           <g key={p.label}>
-            <rect x={x} y={y(p.value)} width={bw * 0.7} height={Math.max(0, h)} rx={3} className="fill-forest-600 transition-opacity hover:opacity-80">
+            <rect x={x} y={y(p.value)} width={bw * 0.7} height={Math.max(0, h)} rx={3} className="fill-brand-600 transition-opacity hover:opacity-80">
               <title>{`${p.label}: ${fmt(p.value)}`}</title>
             </rect>
             {i % every === 0 && (
@@ -120,7 +120,7 @@ export function HBarChart({
   suffix?: string;
 }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
-  const bar = { forest: 'bg-forest-600', terracotta: 'bg-terracotta-500', saffron: 'bg-saffron-400' }[tone];
+  const bar = { forest: 'bg-brand-600', terracotta: 'bg-aqua-500', saffron: 'bg-saffron-400' }[tone];
   return (
     <ul className="space-y-2.5">
       {rows.map((r) => (
@@ -133,7 +133,7 @@ export function HBarChart({
               {r.detail && <span className="text-ink-500"> · {r.detail}</span>}
             </span>
           </div>
-          <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-cream-200" aria-hidden>
+          <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-mist-200" aria-hidden>
             <div className={cx('h-full rounded-full print:[print-color-adjust:exact]', bar)} style={{ width: `${(r.value / max) * 100}%` }} />
           </div>
         </li>
@@ -153,13 +153,13 @@ export function Funnel({ stages }: { stages: { stage: keyof typeof STAGE_LABEL; 
       {stages.map((s, i) => (
         <li key={s.stage}>
           {i > 0 && s.dropOff !== null && (
-            <p className="my-0.5 text-center text-xs font-semibold text-terracotta-700">↓ {pct(s.dropOff)} drop-off</p>
+            <p className="my-0.5 text-center text-xs font-semibold text-aqua-700">↓ {pct(s.dropOff)} drop-off</p>
           )}
           <div className="flex items-center gap-3">
             <span className="w-24 shrink-0 text-sm font-medium">{STAGE_LABEL[s.stage]}</span>
             <div className="relative h-8 flex-1">
               <div
-                className="mx-auto h-full rounded-lg bg-forest-600 print:[print-color-adjust:exact]"
+                className="mx-auto h-full rounded-lg bg-brand-600 print:[print-color-adjust:exact]"
                 style={{ width: `${Math.max(2, (s.count / top) * 100)}%`, opacity: 1 - i * 0.12 }}
                 title={`${STAGE_LABEL[s.stage]}: ${fmt(s.count)} (${pct(s.ofTotal)} of requested)`}
               />

@@ -10,18 +10,18 @@ export function ImpactCard({ d }: { d: DonationDetail }) {
   const total = d.items.reduce((s, i) => s + i.quantity, 0);
   return (
     <Card tone="forest" padding="lg">
-      <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-forest-700">
+      <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-brand-700">
         <HeartIcon size={18} /> Your impact
       </p>
       <dl className="mt-3 grid grid-cols-2 gap-4">
         <div>
           <dt className="text-base text-ink-700">Items given</dt>
-          <dd className="font-display text-4xl font-semibold tabular-nums text-forest-800">{total}</dd>
+          <dd className="font-display text-4xl font-semibold tabular-nums text-brand-800">{total}</dd>
         </div>
         {d.beneficiariesHelped !== null && (
           <div>
             <dt className="text-base text-ink-700">People helped</dt>
-            <dd className="font-display text-4xl font-semibold tabular-nums text-forest-800">{d.beneficiariesHelped}</dd>
+            <dd className="font-display text-4xl font-semibold tabular-nums text-brand-800">{d.beneficiariesHelped}</dd>
           </div>
         )}
       </dl>
@@ -29,7 +29,7 @@ export function ImpactCard({ d }: { d: DonationDetail }) {
         {d.organization?.name ?? 'The organization'} distributed your donation
         {d.distributedAt ? ` on ${fmtDateIst(d.distributedAt)}` : ''}. Thank you for giving!
       </p>
-      {d.distributionNote && <p className="mt-2 rounded-xl bg-cream-50/80 px-3 py-2 text-base text-ink-700">“{d.distributionNote}”</p>}
+      {d.distributionNote && <p className="mt-2 rounded-xl bg-mist-50/80 px-3 py-2 text-base text-ink-700">“{d.distributionNote}”</p>}
     </Card>
   );
 }
@@ -83,7 +83,7 @@ export function RatingCard({ d, onRated }: { d: DonationDetail; onRated: (next: 
             {[1, 2, 3, 4, 5].map((n) => (
               // Hover only previews the stars; the radios inside are the real, keyboard-operable control.
               // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
-              <label key={n} className="cursor-pointer rounded-lg p-1 has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-forest-600" onMouseEnter={() => setHover(n)}>
+              <label key={n} className="cursor-pointer rounded-lg p-1 has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-brand-600" onMouseEnter={() => setHover(n)}>
                 <input type="radio" name="score" value={n} className="sr-only" checked={score === n} onChange={() => setScore(n)} />
                 <StarIcon size={36} className={cx('transition-colors', n <= shown ? 'fill-saffron-400 text-saffron-400' : 'text-ink-500/40')} />
                 <span className="sr-only">{n} {n === 1 ? 'star' : 'stars'}</span>

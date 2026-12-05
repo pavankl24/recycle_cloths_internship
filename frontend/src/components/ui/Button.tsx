@@ -7,13 +7,13 @@ export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const variants: Record<ButtonVariant, string> = {
   primary:
-    'bg-forest-700 text-white shadow-soft hover:bg-forest-800 active:bg-forest-900 disabled:bg-ink-500/40 disabled:shadow-none',
+    'bg-brand-700 text-white shadow-soft hover:bg-brand-800 active:bg-brand-900 disabled:bg-ink-500/40 disabled:shadow-none',
   secondary:
-    'bg-cream-50 text-forest-800 ring-1 ring-inset ring-forest-700/30 hover:bg-forest-50 hover:ring-forest-700/50 disabled:opacity-60',
+    'bg-mist-50 text-brand-800 ring-1 ring-inset ring-brand-700/30 hover:bg-brand-50 hover:ring-brand-700/50 disabled:opacity-60',
   accent:
-    'bg-terracotta-600 text-white shadow-soft hover:bg-terracotta-700 disabled:bg-ink-500/40 disabled:shadow-none',
-  ghost: 'text-forest-800 hover:bg-forest-50 disabled:opacity-50',
-  quiet: 'text-ink-700 hover:bg-cream-200 hover:text-ink-900 disabled:opacity-50',
+    'bg-aqua-600 text-white shadow-soft hover:bg-aqua-700 disabled:bg-ink-500/40 disabled:shadow-none',
+  ghost: 'text-brand-800 hover:bg-brand-50 disabled:opacity-50',
+  quiet: 'text-ink-700 hover:bg-mist-200 hover:text-ink-900 disabled:opacity-50',
   danger: 'bg-danger-600 text-white shadow-soft hover:bg-danger-700 disabled:bg-ink-500/40',
 };
 

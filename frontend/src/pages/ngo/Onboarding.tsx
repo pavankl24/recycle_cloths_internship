@@ -285,12 +285,12 @@ export function Onboarding() {
                       key={t}
                       className={cx(
                         'flex cursor-pointer flex-col gap-1 rounded-2xl p-4 ring-1 ring-inset transition-colors',
-                        'has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-forest-600',
-                        form.type === t ? 'bg-forest-50 ring-2 ring-forest-600' : 'bg-cream-50 ring-cream-300 hover:bg-cream-100',
+                        'has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-600',
+                        form.type === t ? 'bg-brand-50 ring-2 ring-brand-600' : 'bg-mist-50 ring-mist-300 hover:bg-mist-100',
                       )}
                     >
                       <span className="flex items-center gap-2 font-semibold">
-                        <input type="radio" name="orgType" checked={form.type === t} onChange={() => update({ type: t })} className="size-5 accent-forest-700" />
+                        <input type="radio" name="orgType" checked={form.type === t} onChange={() => update({ type: t })} className="size-5 accent-brand-700" />
                         {orgTypeLabel[t]}
                       </span>
                       <span className="text-sm text-ink-500">{TYPE_HELP[t]}</span>
@@ -435,7 +435,7 @@ export function Onboarding() {
           )}
         </div>
 
-        <div className="mt-8 flex flex-col-reverse gap-3 border-t border-cream-300/70 pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-8 flex flex-col-reverse gap-3 border-t border-mist-300/70 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             {step > 0 && (
               <Button variant="quiet" onClick={() => goTo(step - 1)} disabled={submitting}>
@@ -474,7 +474,7 @@ function StepSection({ title, children }: { title: string; children: ReactNode }
 
 function ReviewBlock({ title, onEdit, children }: { title: string; onEdit: () => void; children: ReactNode }) {
   return (
-    <div className="rounded-2xl bg-cream-100 p-4 ring-1 ring-inset ring-cream-300/70 sm:p-5">
+    <div className="rounded-2xl bg-mist-100 p-4 ring-1 ring-inset ring-mist-300/70 sm:p-5">
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-display text-lg font-semibold">{title}</h3>
         <Button size="sm" variant="ghost" onClick={onEdit} aria-label={`Edit ${title}`}>

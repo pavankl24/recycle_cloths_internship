@@ -13,7 +13,7 @@ export function WakeUpNotice() {
   return (
     <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-24 z-[60] flex justify-center px-4 lg:bottom-6">
       {slow && (
-        <p ref={noticeRef} className="pointer-events-auto flex max-w-md items-center gap-3 rounded-2xl bg-forest-900 px-4 py-3 text-base text-white shadow-lift">
+        <p ref={noticeRef} className="pointer-events-auto flex max-w-md items-center gap-3 rounded-2xl bg-brand-900 px-4 py-3 text-base text-white shadow-lift">
           <span aria-hidden className="size-4 shrink-0 animate-spin rounded-full border-2 border-white/30 border-t-white motion-reduce:animate-none" />
           Waking up the server. The first visit after a quiet spell can take a few seconds.
         </p>

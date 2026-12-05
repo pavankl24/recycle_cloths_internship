@@ -83,7 +83,7 @@ export function SchedulePanel({
 
       {scheduled && (
         <div className="mb-4">
-          <p className="flex items-center gap-2 font-display text-xl font-semibold text-forest-800">
+          <p className="flex items-center gap-2 font-display text-xl font-semibold text-brand-800">
             <ClockIcon size={22} /> {fmtSlot(info.scheduledStart!, info.scheduledEnd!)}
           </p>
           <p className="mt-1 text-sm text-ink-500">India time. {info.rescheduleCount > 0 && `Rescheduled ${info.rescheduleCount} of ${MAX_RESCHEDULES} times.`}</p>
@@ -117,7 +117,7 @@ export function SchedulePanel({
       )}
 
       {pending ? (
-        <div className={cx('rounded-2xl px-4 py-3 ring-1 ring-inset', mine ? 'bg-cream-100 ring-cream-300' : 'bg-saffron-50 ring-saffron-300')}>
+        <div className={cx('rounded-2xl px-4 py-3 ring-1 ring-inset', mine ? 'bg-mist-100 ring-mist-300' : 'bg-saffron-50 ring-saffron-300')}>
           <p className="text-sm font-semibold uppercase tracking-wide text-ink-500">
             {pending.kind === 'reschedule' ? 'Proposed new time' : 'Proposed time'} · {mine ? 'by you' : `by ${counterpart}`}
           </p>
@@ -298,8 +298,8 @@ function SlotForm({
                 onClick={() => setSlotWindow(w)}
                 className={cx(
                   'min-h-12 rounded-xl px-3 text-base font-semibold ring-1 ring-inset transition-colors',
-                  selected ? 'bg-forest-700 text-white ring-forest-700' : 'bg-cream-50 text-ink-700 ring-cream-300 hover:bg-forest-50',
-                  disabled && 'cursor-not-allowed opacity-40 hover:bg-cream-50',
+                  selected ? 'bg-brand-700 text-white ring-brand-700' : 'bg-mist-50 text-ink-700 ring-mist-300 hover:bg-brand-50',
+                  disabled && 'cursor-not-allowed opacity-40 hover:bg-mist-50',
                 )}
               >
                 {label(w.start)} – {label(w.end)}

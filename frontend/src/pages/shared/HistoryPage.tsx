@@ -83,7 +83,7 @@ export function HistoryPage({ viewer }: { viewer: 'donor' | 'ngo' }) {
         }
       />
 
-      <section aria-label="Filters" className="mb-6 grid gap-4 rounded-3xl bg-cream-50 p-4 shadow-soft ring-1 ring-cream-300/70 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
+      <section aria-label="Filters" className="mb-6 grid gap-4 rounded-3xl bg-mist-50 p-4 shadow-soft ring-1 ring-mist-300/70 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
         <Input
           label="Search"
           type="search"
@@ -143,9 +143,9 @@ export function HistoryPage({ viewer }: { viewer: 'donor' | 'ngo' }) {
               {data.total} {data.total === 1 ? 'donation' : 'donations'}
             </p>
             {/* Table on wide screens */}
-            <div className="hidden overflow-x-auto rounded-2xl bg-cream-50 shadow-soft ring-1 ring-cream-300/70 lg:block">
+            <div className="hidden overflow-x-auto rounded-2xl bg-mist-50 shadow-soft ring-1 ring-mist-300/70 lg:block">
               <table className="w-full text-left text-base">
-                <thead className="border-b border-cream-300/70 text-sm uppercase tracking-wide text-ink-500">
+                <thead className="border-b border-mist-300/70 text-sm uppercase tracking-wide text-ink-500">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-semibold">Items</th>
                     <th scope="col" className="px-4 py-3 font-semibold">{viewer === 'donor' ? 'Organization' : 'Donor'}</th>
@@ -155,11 +155,11 @@ export function HistoryPage({ viewer }: { viewer: 'donor' | 'ngo' }) {
                     <th scope="col" className="px-4 py-3 font-semibold">Distributed</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-cream-300/60">
+                <tbody className="divide-y divide-mist-300/60">
                   {data.items.map((r) => (
-                    <tr key={r.id} className="hover:bg-cream-100/70">
+                    <tr key={r.id} className="hover:bg-mist-100/70">
                       <td className="max-w-xs px-4 py-3">
-                        <Link to={detailPath(r.id, r.status)} className="font-semibold text-forest-800 underline-offset-4 hover:underline">
+                        <Link to={detailPath(r.id, r.status)} className="font-semibold text-brand-800 underline-offset-4 hover:underline">
                           {r.itemCount} items
                         </Link>
                         <p className="truncate text-sm text-ink-500" title={r.itemsSummary}>

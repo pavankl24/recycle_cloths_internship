@@ -42,7 +42,7 @@ export function Tabs<T extends string>({
     <div
       role="tablist"
       aria-label={label}
-      className="flex gap-1 overflow-x-auto rounded-2xl bg-cream-200/70 p-1 [scrollbar-width:none] ring-1 ring-inset ring-cream-300/60"
+      className="flex gap-1 overflow-x-auto rounded-2xl bg-mist-200/70 p-1 [scrollbar-width:none] ring-1 ring-inset ring-mist-300/60"
     >
       {items.map((t, i) => {
         const selected = t.id === value;
@@ -62,7 +62,7 @@ export function Tabs<T extends string>({
             onKeyDown={(e) => onKeyDown(e, i)}
             className={cx(
               'flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 text-base font-semibold transition-colors duration-150',
-              selected ? 'bg-cream-50 text-forest-800 shadow-soft' : 'text-ink-700 hover:bg-cream-50/60 hover:text-ink-900',
+              selected ? 'bg-mist-50 text-brand-800 shadow-soft' : 'text-ink-700 hover:bg-mist-50/60 hover:text-ink-900',
             )}
           >
             {t.label}
@@ -70,7 +70,7 @@ export function Tabs<T extends string>({
               <span
                 className={cx(
                   'min-w-7 rounded-full px-2 py-0.5 text-sm tabular-nums',
-                  selected ? 'bg-forest-700 text-white' : 'bg-cream-300/80 text-ink-700',
+                  selected ? 'bg-brand-700 text-white' : 'bg-mist-300/80 text-ink-700',
                 )}
               >
                 {t.count}

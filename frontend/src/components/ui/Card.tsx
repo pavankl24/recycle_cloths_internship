@@ -3,17 +3,21 @@ import { cx } from './cx';
 
 type Tone = 'default' | 'muted' | 'forest' | 'accent';
 
+/*
+ * Minimal surfaces: no boxes. Content sits on the page; "forest" and "accent"
+ * callouts are a slim coloured line with a tint that fades out to the right.
+ */
 const tones: Record<Tone, string> = {
-  default: 'bg-cream-50 ring-1 ring-cream-300/70 shadow-soft',
-  muted: 'bg-cream-200/60 ring-1 ring-cream-300/60',
-  forest: 'bg-forest-50 ring-1 ring-forest-200/70',
-  accent: 'bg-terracotta-50 ring-1 ring-terracotta-100',
+  default: '',
+  muted: 'bg-mist-100/70',
+  forest: 'rounded-l-none border-l-4 border-brand-500 bg-gradient-to-r from-brand-50 via-brand-50/40 to-transparent',
+  accent: 'rounded-l-none border-l-4 border-aqua-500 bg-gradient-to-r from-aqua-50 via-aqua-50/40 to-transparent',
 };
 
 interface CardProps extends ComponentProps<'div'> {
   tone?: Tone;
   padding?: 'none' | 'sm' | 'md' | 'lg';
-  /** Adds a gentle lift on hover (for clickable cards). */
+  /** Adds a soft highlight and lift on hover (for clickable cards). */
   interactive?: boolean;
 }
 
@@ -27,7 +31,7 @@ export function Card({ tone = 'default', padding = 'md', interactive, className,
         'rounded-2xl',
         tones[tone],
         pads[padding],
-        interactive && 'transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-lift',
+        interactive && 'transition-[background-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:bg-white hover:shadow-lift',
         className,
       )}
     />

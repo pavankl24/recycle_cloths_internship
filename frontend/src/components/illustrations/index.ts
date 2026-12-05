@@ -3,6 +3,7 @@
  * Each one carries its own descriptive alt text via <title>.
  */
 export { HeroIllustration } from './Hero';
+export { useHeroScene } from './useHeroScene';
 export {
   EmptyAddressesArt,
   EmptyDonationsArt,

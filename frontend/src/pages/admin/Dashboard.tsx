@@ -69,7 +69,7 @@ export function Dashboard() {
         }
       />
 
-      <section aria-label="Filters" className="mb-6 grid gap-4 rounded-3xl bg-cream-50 p-4 shadow-soft ring-1 ring-cream-300/70 sm:grid-cols-3 sm:p-5 print:hidden">
+      <section aria-label="Filters" className="mb-6 grid gap-4 rounded-3xl bg-mist-50 p-4 shadow-soft ring-1 ring-mist-300/70 sm:grid-cols-3 sm:p-5 print:hidden">
         <Input label="From" type="date" value={filters.from || k.data?.period.from || ''} max={filters.to || undefined} onChange={(e) => set('from', e.target.value)} />
         <Input label="To" type="date" value={filters.to || k.data?.period.to || ''} min={filters.from || undefined} onChange={(e) => set('to', e.target.value)} />
         <Input label="City" placeholder="All cities" value={city} onChange={(e) => setCity(e.target.value)} hint="Pickup city, e.g. Bengaluru" />
@@ -257,7 +257,7 @@ function Stat({
       const up = change > 0;
       const good = change === 0 ? null : lowerIsBetter ? !up : up;
       trend = (
-        <span className={cx('font-semibold', good === null ? 'text-ink-500' : good ? 'text-forest-700' : 'text-danger-700')}>
+        <span className={cx('font-semibold', good === null ? 'text-ink-500' : good ? 'text-brand-700' : 'text-danger-700')}>
           <span aria-hidden>{change === 0 ? '→' : up ? '▲' : '▼'}</span> {Math.abs(Math.round(change * 100))}%
           <span className="sr-only"> {up ? 'higher' : 'lower'} than the previous period</span>
         </span>
@@ -265,7 +265,7 @@ function Stat({
     }
   }
   return (
-    <div className="break-inside-avoid rounded-2xl bg-cream-50 p-5 shadow-soft ring-1 ring-cream-300/70">
+    <div className="break-inside-avoid rounded-2xl bg-mist-50 p-5 shadow-soft ring-1 ring-mist-300/70">
       <p className="text-sm font-semibold uppercase tracking-wide text-ink-500">{label}</p>
       <p className="mt-2 font-display text-3xl font-semibold tabular-nums">{value}</p>
       <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-ink-700">

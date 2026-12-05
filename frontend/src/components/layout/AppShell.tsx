@@ -1,7 +1,8 @@
-import type { ComponentType } from 'react';
-import { Link, NavLink, Outlet } from 'react-router';
+import { useRef, type ComponentType } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../../auth/AuthContext';
 import { NotificationsProvider } from '../../hooks/NotificationsContext';
+import { gsap, motionAllowed, useEnter, useGSAP } from '../../lib/motion';
 import { homePath, type Role } from '../../types';
 import {
   BoxIcon,
@@ -27,7 +28,7 @@ interface NavItem {
   short?: string;
   icon: ComponentType<{ size?: number }>;
   end?: boolean;
-  /** Sidebar only; the phone tab bar has room for four items (the rest live in the user menu). */
+  /** Top bar only; the phone tab bar has room for four items (the rest live in the user menu). */
   desktopOnly?: boolean;
 }
 
@@ -62,79 +63,48 @@ const NAV: Record<Role, NavItem[]> = {
 };
 
 /**
- * Signed-in layout: sidebar on desktop (≥1024px), top bar with the
- * notification bell and user menu, and a bottom tab bar on phones/tablets.
+ * Signed-in layout: one top bar (logo, main navigation on desktop ≥1024px,
+ * notification bell and user menu) and a bottom tab bar on phones/tablets.
+ * There is no sidebar, so pages use the full width.
  */
 export function AppShell() {
   const { user } = useAuth();
+  const { pathname } = useLocation();
+  // When the route changes, the page's sections rise into place one after another.
+  const pageRef = useEnter<HTMLDivElement>({ y: 28, duration: 0.6, stagger: 0.07, ease: 'expo.out', children: true }, [pathname]);
   if (!user) return null;
   const items = NAV[user.role];
 
   return (
     <NotificationsProvider>
-      <a href="#main" className="sr-only z-50 rounded-xl bg-cream-50 p-3 focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
+      <a href="#main" className="sr-only z-50 rounded-xl bg-mist-50 p-3 focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
         Skip to content
       </a>
-      <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_1fr] print:block">
-        {/* Sidebar (desktop) */}
-        <aside className="sticky top-0 hidden h-dvh print:hidden flex-col border-r border-cream-300/70 bg-cream-50/80 px-4 py-6 lg:flex">
-          <Link to={homePath[user.role]} className="mb-8 rounded-xl px-2">
-            <Logo />
-          </Link>
-          <nav aria-label="Main" className="flex-1">
-            <ul className="space-y-1">
-              {items.map((item) => (
-                <li key={item.to}>
-                  <NavLink
-                    to={item.to}
-                    end={item.end}
-                    className={({ isActive }) =>
-                      cx(
-                        'flex min-h-12 items-center gap-3 rounded-xl px-3 text-base font-medium transition-colors duration-150',
-                        isActive ? 'bg-forest-700 text-white shadow-soft' : 'text-ink-700 hover:bg-cream-200 hover:text-ink-900',
-                      )
-                    }
-                  >
-                    <item.icon />
-                    {item.label}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <div className="rounded-2xl bg-forest-50 p-4 text-sm text-forest-800 ring-1 ring-forest-100">
-            <p className="font-semibold">Need help?</p>
-            <p className="mt-1 text-ink-700">Every organization here is checked by our team before donors can choose it.</p>
-          </div>
-        </aside>
-
-        <div className="flex min-h-dvh min-w-0 flex-col">
-          {/* Top bar */}
-          <header className="sticky top-0 z-40 print:hidden border-b border-cream-300/60 bg-cream-100/85 backdrop-blur-md">
-            <div className="mx-auto flex h-16 max-w-page items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
-              <Link to={homePath[user.role]} className="rounded-xl lg:hidden">
-                <Logo compact />
-              </Link>
-              <p className="hidden text-base text-ink-500 lg:block">
-                Signed in as <span className="font-semibold text-ink-900">{user.name}</span>
-              </p>
-              <div className="flex items-center gap-1">
-                <NotificationBell />
-                <UserMenu />
-              </div>
+      <div className="flex min-h-dvh min-w-0 flex-col">
+        <header className="sticky top-0 z-40 print:hidden border-b border-mist-300/60 bg-mist-50/80 backdrop-blur-md">
+          <div className="mx-auto flex h-16 max-w-page items-center gap-4 px-4 sm:px-6 lg:px-10">
+            <Link to={homePath[user.role]} className="shrink-0 rounded-xl">
+              <Logo compact />
+            </Link>
+            <TopNav items={items} />
+            <div className="ml-auto flex shrink-0 items-center gap-1">
+              <NotificationBell />
+              <UserMenu />
             </div>
-          </header>
+          </div>
+        </header>
 
-          <main id="main" className="mx-auto w-full max-w-page flex-1 px-4 pb-32 pt-6 sm:px-6 lg:px-10 sm:pt-8 lg:px-10 lg:pb-12 print:max-w-none print:p-0">
+        <main id="main" className="mx-auto w-full max-w-page flex-1 px-4 pb-32 pt-6 sm:px-6 sm:pt-8 lg:px-10 lg:pb-12 print:max-w-none print:p-0">
+          <div ref={pageRef} key={pathname}>
             <Outlet />
-          </main>
-        </div>
+          </div>
+        </main>
       </div>
 
       {/* Bottom tab bar (phones & tablets) */}
       <nav
         aria-label="Main"
-        className="print:hidden fixed inset-x-0 bottom-0 z-40 border-t border-cream-300/80 bg-cream-50/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-12px_rgb(28_38_33/0.15)] backdrop-blur-md lg:hidden"
+        className="print:hidden fixed inset-x-0 bottom-0 z-40 border-t border-mist-300/80 bg-mist-50/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-12px_rgb(28_38_33/0.15)] backdrop-blur-md lg:hidden"
       >
         <ul className="mx-auto grid max-w-xl grid-cols-4">
           {items.filter((item) => !item.desktopOnly).map((item) => (
@@ -145,13 +115,13 @@ export function AppShell() {
                 className={({ isActive }) =>
                   cx(
                     'flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-xs font-semibold transition-colors',
-                    isActive ? 'text-forest-700' : 'text-ink-500 hover:text-ink-900',
+                    isActive ? 'text-brand-700' : 'text-ink-500 hover:text-ink-900',
                   )
                 }
               >
                 {({ isActive }) => (
                   <>
-                    <span className={cx('grid h-8 w-14 place-items-center rounded-full transition-colors', isActive && 'bg-forest-100')}>
+                    <span className={cx('grid h-8 w-14 place-items-center rounded-full transition-colors', isActive && 'bg-brand-100')}>
                       <item.icon size={22} />
                     </span>
                     {item.short ?? item.label}
@@ -163,5 +133,68 @@ export function AppShell() {
         </ul>
       </nav>
     </NotificationsProvider>
+  );
+}
+
+/**
+ * Desktop navigation in the top bar. A blue pill sits behind the active link
+ * and glides to the new one when the page changes.
+ */
+function TopNav({ items }: { items: NavItem[] }) {
+  const listRef = useRef<HTMLUListElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
+  const { pathname } = useLocation();
+
+  useGSAP(
+    () => {
+      const list = listRef.current;
+      const pill = pillRef.current;
+      if (!list || !pill) return;
+      const place = (animate: boolean) => {
+        const active = list.querySelector<HTMLElement>('a[aria-current="page"]');
+        if (!active) {
+          gsap.to(pill, { autoAlpha: 0, duration: 0.2 });
+          return;
+        }
+        const to = { x: active.offsetLeft, width: active.offsetWidth, autoAlpha: 1 };
+        if (animate && motionAllowed()) gsap.to(pill, { ...to, duration: 0.5, ease: 'power3.inOut' });
+        else gsap.set(pill, to);
+      };
+      place(pill.dataset.placed === '1');
+      pill.dataset.placed = '1';
+      // Widths change when the web font finishes loading or the window is resized.
+      const snap = () => place(false);
+      void document.fonts?.ready.then(snap);
+      window.addEventListener('resize', snap);
+      return () => window.removeEventListener('resize', snap);
+    },
+    { dependencies: [pathname], revertOnUpdate: false },
+  );
+
+  return (
+    <nav aria-label="Main" className="hidden min-w-0 flex-1 justify-center lg:flex">
+      <ul ref={listRef} className="relative flex items-center gap-1 rounded-full bg-mist-200/70 p-1 ring-1 ring-mist-300/70">
+        <span ref={pillRef} aria-hidden className="invisible absolute inset-y-1 left-0 rounded-full bg-brand-700 shadow-glow" />
+        {items.map((item) => (
+          <li key={item.to}>
+            <NavLink
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                cx(
+                  'relative z-10 flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold transition-colors duration-300',
+                  isActive ? 'text-white' : 'text-ink-700 hover:bg-mist-50 hover:text-ink-900',
+                )
+              }
+            >
+              <span className="hidden xl:inline-flex">
+                <item.icon size={18} />
+              </span>
+              {item.short ?? item.label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }

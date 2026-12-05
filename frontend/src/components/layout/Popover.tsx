@@ -51,7 +51,7 @@ export function Popover({
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
-        className="grid min-h-11 min-w-11 place-items-center rounded-xl text-ink-700 transition-colors hover:bg-cream-200 hover:text-ink-900"
+        className="grid min-h-11 min-w-11 place-items-center rounded-xl text-ink-700 transition-colors hover:bg-mist-200 hover:text-ink-900"
       >
         {/* Named by hidden text, not aria-label: the visible badge/initials are
             decoration, and an aria-label that omits them fails "label in name". */}
@@ -66,7 +66,7 @@ export function Popover({
           id={id}
           className={cx(
             'absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[min(22rem,calc(100vw-1.5rem))] origin-top-right',
-            'overflow-hidden rounded-2xl bg-cream-50 shadow-lift ring-1 ring-cream-300/80',
+            'overflow-hidden rounded-2xl bg-mist-50 shadow-lift ring-1 ring-mist-300/80',
             panelClassName,
           )}
         >

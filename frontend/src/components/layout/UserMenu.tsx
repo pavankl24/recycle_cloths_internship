@@ -34,7 +34,7 @@ export const initials = (name: string) =>
 
 export function Avatar({ name, className = 'size-10 text-base' }: { name: string; className?: string }) {
   return (
-    <span className={`grid shrink-0 place-items-center rounded-full bg-terracotta-100 font-semibold text-terracotta-700 ring-2 ring-cream-50 ${className}`} aria-hidden>
+    <span className={`grid shrink-0 place-items-center rounded-full bg-aqua-100 font-semibold text-aqua-700 ring-2 ring-mist-50 ${className}`} aria-hidden>
       {initials(name)}
     </span>
   );
@@ -49,21 +49,21 @@ export function UserMenu() {
     <Popover label="Account menu" button={() => <Avatar name={user.name} />}>
       {(close) => (
         <div>
-          <div className="flex items-center gap-3 border-b border-cream-300/70 px-4 py-4">
+          <div className="flex items-center gap-3 border-b border-mist-300/70 px-4 py-4">
             <Avatar name={user.name} className="size-12 text-lg" />
             <div className="min-w-0">
               <p className="truncate font-semibold">{user.name}</p>
               <p className="truncate text-sm text-ink-500">{user.email}</p>
-              <p className="mt-0.5 text-sm font-medium text-forest-700">{roleLabel[user.role]}</p>
+              <p className="mt-0.5 text-sm font-medium text-brand-700">{roleLabel[user.role]}</p>
             </div>
           </div>
           <div className="p-2">
-            <Link to={profilePath} onClick={close} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-base hover:bg-cream-200">
+            <Link to={profilePath} onClick={close} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-base hover:bg-mist-200">
               <UserIcon /> {user.role === 'donor' ? 'My profile' : 'Account settings'}
             </Link>
             {/* Pages that don't fit in the phone tab bar. */}
             {EXTRA_LINKS[user.role].map((l) => (
-              <Link key={l.to} to={l.to} onClick={close} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-base hover:bg-cream-200 lg:hidden">
+              <Link key={l.to} to={l.to} onClick={close} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-base hover:bg-mist-200 lg:hidden">
                 <l.icon /> {l.label}
               </Link>
             ))}

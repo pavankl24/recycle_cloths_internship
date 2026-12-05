@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { gsap, motionAllowed } from '../../lib/motion';
 import { cx } from './cx';
 import { Field } from './Field';
 
@@ -14,11 +15,11 @@ import { Field } from './Field';
  *   stays light; the drum is a plain scroll container underneath.
  * - Honours prefers-reduced-motion (no smooth scrolling).
  */
-const ROW = 34; // px of scrolling per number (and the height of the middle band)
-const VISIBLE = 5; // rows' worth of height shown (odd: one in the middle)
+const ROW = 40; // px of scrolling per number (and the height of the middle band)
+const VISIBLE = 3; // rows' worth of height shown (odd: one in the middle); compact, close to a text field
 const PAD = (VISIBLE - 1) / 2; // empty rows above the first / below the last value
 const HEIGHT = ROW * VISIBLE;
-const STEP_DEG = 20; // each number sits this far round the drum from the next
+const STEP_DEG = 28; // each number sits this far round the drum from the next (tighter curve for 3 rows)
 const STEP_RAD = (STEP_DEG * Math.PI) / 180;
 /** Drum radius so neighbouring numbers are ROW apart where they meet the middle. */
 const RADIUS = ROW / (2 * Math.sin(STEP_RAD / 2));
@@ -56,6 +57,18 @@ export function WheelPicker({ label, value, onChange, min = 1, max, required, er
   // While a programmatic scroll animates, the snap logic must not report
   // the in-between positions.
   const animatingUntil = useRef(0);
+  const band = useRef<HTMLDivElement>(null);
+  const firstValue = useRef(true);
+
+  // The middle band gives a small springy "click" each time the value changes.
+  useEffect(() => {
+    if (firstValue.current) {
+      firstValue.current = false;
+      return;
+    }
+    if (!band.current || !motionAllowed()) return;
+    gsap.fromTo(band.current, { scaleX: 1.06, scaleY: 1.15 }, { scaleX: 1, scaleY: 1, duration: 0.45, ease: 'back.out(3)' });
+  }, [safe]);
 
   // Keep the drum on the current value when it changes from outside.
   useLayoutEffect(() => {
@@ -136,7 +149,7 @@ export function WheelPicker({ label, value, onChange, min = 1, max, required, er
         key={i}
         className={cx(
           'absolute inset-x-0 flex items-center justify-center tabular-nums',
-          middle ? 'text-xl font-bold text-forest-900' : 'text-lg font-medium text-ink-700',
+          middle ? 'text-xl font-bold text-white' : 'text-base font-semibold text-ink-500',
         )}
         style={{
           top: HEIGHT / 2 + RADIUS * Math.sin(angle) - ROW / 2,
@@ -169,15 +182,20 @@ export function WheelPicker({ label, value, onChange, min = 1, max, required, er
       {({ id, describedBy, invalid }) => (
         <div
           className={cx(
-            'relative select-none overflow-hidden rounded-xl border bg-cream-50 shadow-inset',
-            invalid ? 'border-danger-600' : 'border-cream-300',
+            'relative select-none overflow-hidden rounded-xl border bg-gradient-to-b from-mist-200 via-mist-100 to-mist-200',
+            invalid ? 'border-danger-600' : 'border-transparent',
             'focus-within:ring-4',
-            invalid ? 'focus-within:ring-danger-600/15' : 'focus-within:border-forest-600 focus-within:ring-forest-600/15',
+            invalid ? 'focus-within:ring-danger-600/15' : 'focus-within:border-brand-600 focus-within:ring-brand-600/15',
           )}
           style={{ height: HEIGHT }}
         >
           {/* Middle band: the selected number. */}
-          <div aria-hidden className="pointer-events-none absolute inset-x-2 rounded-lg bg-forest-50 ring-1 ring-forest-200" style={{ top: PAD * ROW, height: ROW }} />
+          <div
+            ref={band}
+            aria-hidden
+            className="pointer-events-none absolute inset-x-1.5 rounded-lg bg-gradient-to-r from-brand-600 to-indigo-600 shadow-glow"
+            style={{ top: PAD * ROW, height: ROW }}
+          />
 
           {/* The drum's numbers (drawn, not scrolled). */}
           <div aria-hidden className="pointer-events-none absolute inset-0" style={{ perspective: 500, transformStyle: 'preserve-3d' }}>
@@ -220,14 +238,14 @@ export function WheelPicker({ label, value, onChange, min = 1, max, required, er
                   scroller.current?.focus();
                 }
               }}
-              className="absolute inset-x-2 z-10 rounded-lg border border-forest-600 bg-white text-center text-xl font-bold text-forest-900 tabular-nums outline-none"
+              className="absolute inset-x-2 z-10 rounded-lg border border-brand-600 bg-white text-center text-xl font-bold text-brand-900 tabular-nums outline-none"
               style={{ top: PAD * ROW, height: ROW }}
             />
           ) : null}
 
           {/* Fade the top and bottom of the cylinder. */}
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-6 bg-gradient-to-b from-cream-50 to-transparent" />
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-cream-50 to-transparent" />
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-5 bg-gradient-to-b from-mist-300/80 to-transparent" />
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-mist-300/80 to-transparent" />
         </div>
       )}
     </Field>

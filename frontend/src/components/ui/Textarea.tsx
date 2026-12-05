@@ -27,7 +27,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
           />
           {showCount && props.maxLength && (
             <p
-              className={cx('-mt-0.5 text-right text-sm tabular-nums', length > props.maxLength * 0.9 ? 'text-terracotta-700' : 'text-ink-500')}
+              className={cx('-mt-0.5 text-right text-sm tabular-nums', length > props.maxLength * 0.9 ? 'text-aqua-700' : 'text-ink-500')}
               aria-live="polite"
             >
               {length} / {props.maxLength}

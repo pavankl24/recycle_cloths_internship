@@ -48,12 +48,12 @@ export function Categories() {
   const row = (c: AdminCategory, siblings: AdminCategory[], i: number, parentId: number | null, child: boolean) => {
     const used = c.usage.donationItems + c.usage.organizations + c.children.length > 0;
     return (
-      <div className={cx('flex flex-wrap items-center gap-3 px-4 py-3', child && 'pl-8 sm:pl-12', !c.active && 'bg-cream-100/80')}>
+      <div className={cx('flex flex-wrap items-center gap-3 px-4 py-3', child && 'pl-8 sm:pl-12', !c.active && 'bg-mist-100/80')}>
         <div className="flex flex-col">
-          <button type="button" className="grid size-7 place-items-center rounded text-ink-500 hover:bg-cream-200 disabled:opacity-30" onClick={() => move(siblings, i, -1, parentId)} disabled={i === 0 || busy !== null} aria-label={`Move ${c.name} up`}>
+          <button type="button" className="grid size-7 place-items-center rounded text-ink-500 hover:bg-mist-200 disabled:opacity-30" onClick={() => move(siblings, i, -1, parentId)} disabled={i === 0 || busy !== null} aria-label={`Move ${c.name} up`}>
             ▲
           </button>
-          <button type="button" className="grid size-7 place-items-center rounded text-ink-500 hover:bg-cream-200 disabled:opacity-30" onClick={() => move(siblings, i, 1, parentId)} disabled={i === siblings.length - 1 || busy !== null} aria-label={`Move ${c.name} down`}>
+          <button type="button" className="grid size-7 place-items-center rounded text-ink-500 hover:bg-mist-200 disabled:opacity-30" onClick={() => move(siblings, i, 1, parentId)} disabled={i === siblings.length - 1 || busy !== null} aria-label={`Move ${c.name} down`}>
             ▼
           </button>
         </div>
@@ -68,7 +68,7 @@ export function Categories() {
         </div>
         <div className="flex flex-wrap gap-1">
           <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-2 text-sm font-semibold">
-            <input type="checkbox" role="switch" aria-checked={c.active} className="size-5 accent-forest-700" checked={c.active} onChange={() => void toggle(c)} disabled={busy !== null} />
+            <input type="checkbox" role="switch" aria-checked={c.active} className="size-5 accent-brand-700" checked={c.active} onChange={() => void toggle(c)} disabled={busy !== null} />
             Active
           </label>
           <Button size="sm" variant="ghost" icon={<EditIcon size={18} />} onClick={() => setEditing({ mode: 'rename', cat: c })} aria-label={`Rename ${c.name}`}>
@@ -103,13 +103,13 @@ export function Categories() {
         <div className="space-y-5">
           {data!.categories.map((g, gi, groups) => (
             <Card key={g.id} padding="none" className="overflow-hidden">
-              <div className="border-b border-cream-300/70 bg-cream-100/60">{row(g, groups, gi, null, false)}</div>
-              <ul className="divide-y divide-cream-300/60">
+              <div className="border-b border-mist-300/70 bg-mist-100/60">{row(g, groups, gi, null, false)}</div>
+              <ul className="divide-y divide-mist-300/60">
                 {g.children.map((ch, ci) => (
                   <li key={ch.id}>{row(ch, g.children, ci, g.id, true)}</li>
                 ))}
               </ul>
-              <div className="border-t border-cream-300/70 px-4 py-2 sm:pl-12">
+              <div className="border-t border-mist-300/70 px-4 py-2 sm:pl-12">
                 <Button size="sm" variant="ghost" icon={<PlusIcon size={18} />} onClick={() => setEditing({ mode: 'add', parentId: g.id })}>
                   Add to {g.name}
                 </Button>

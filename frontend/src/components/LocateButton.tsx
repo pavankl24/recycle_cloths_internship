@@ -32,7 +32,7 @@ export function LocateButton({ onLocated }: { onLocated: (a: LocatedAddress) => 
         {busy ? 'Finding your address…' : 'Use my current location'}
       </Button>
       {filled && !error && (
-        <p className="text-sm text-forest-700" role="status">
+        <p className="text-sm text-brand-700" role="status">
           Address filled from your location. Please check it and add your flat or house number.
         </p>
       )}

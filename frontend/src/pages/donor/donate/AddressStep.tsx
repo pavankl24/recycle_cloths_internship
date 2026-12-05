@@ -65,12 +65,12 @@ export function AddressStep({
                 <label
                   key={a.id}
                   className={cx(
-                    'relative flex cursor-pointer gap-3 rounded-2xl bg-cream-50 p-4 shadow-soft ring-1 transition-[box-shadow] duration-150 sm:p-5',
-                    'has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-forest-600',
-                    checked ? 'ring-2 ring-forest-600' : 'ring-cream-300/70 hover:ring-forest-200',
+                    'relative flex cursor-pointer gap-3 rounded-2xl bg-mist-50 p-4 shadow-soft ring-1 transition-[box-shadow] duration-150 sm:p-5',
+                    'has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-600',
+                    checked ? 'ring-2 ring-brand-600' : 'ring-mist-300/70 hover:ring-brand-200',
                   )}
                 >
-                  <input type="radio" name="pickup" className="mt-1.5 size-5 accent-forest-700" checked={checked} onChange={() => onSelect(a.id)} />
+                  <input type="radio" name="pickup" className="mt-1.5 size-5 accent-brand-700" checked={checked} onChange={() => onSelect(a.id)} />
                   <span className="min-w-0">
                     <span className="flex flex-wrap items-center gap-2">
                       <Badge tone={a.label === 'Home' ? 'accent' : a.label === 'Work' ? 'info' : 'neutral'}>{a.label}</Badge>
@@ -88,7 +88,7 @@ export function AddressStep({
             <button
               type="button"
               onClick={() => setAdding(true)}
-              className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-cream-300 p-4 text-base font-semibold text-forest-800 transition-colors hover:border-forest-200 hover:bg-forest-50"
+              className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-mist-300 p-4 text-base font-semibold text-brand-800 transition-colors hover:border-brand-200 hover:bg-brand-50"
             >
               <PlusIcon />
               {addresses.length ? 'Add a new address' : 'Add your pickup address'}

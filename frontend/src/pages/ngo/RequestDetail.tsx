@@ -130,7 +130,7 @@ export function RequestDetail() {
 
   return (
     <>
-      <Link to="/ngo/requests" className="mb-4 inline-flex items-center gap-1.5 font-semibold text-forest-700 hover:text-forest-900">
+      <Link to="/ngo/requests" className="mb-4 inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:text-brand-900">
         <ArrowLeftIcon size={18} /> All requests
       </Link>
       <PageHeader
@@ -192,7 +192,7 @@ export function RequestDetail() {
             <CardHeader title="Items" description={r.categories.join(', ')} />
             <ItemList items={r.items} />
             {r.preferredNote && (
-              <div className="mt-4 border-t border-cream-300/70 pt-4">
+              <div className="mt-4 border-t border-mist-300/70 pt-4">
                 <p className="text-sm font-semibold uppercase tracking-wide text-ink-500">Note from the donor</p>
                 <p className="mt-1 text-base text-ink-700">“{r.preferredNote}”</p>
               </div>
@@ -212,7 +212,7 @@ export function RequestDetail() {
                 <p className="font-semibold">{r.contact.donorName}</p>
                 {r.contact.address && (
                   <p className="flex gap-2">
-                    <PinIcon size={20} className="mt-0.5 shrink-0 text-forest-600" />
+                    <PinIcon size={20} className="mt-0.5 shrink-0 text-brand-600" />
                     <span>
                       {r.contact.address.line1}
                       {r.contact.address.landmark && <>, {r.contact.address.landmark}</>}
@@ -222,7 +222,7 @@ export function RequestDetail() {
                   </p>
                 )}
                 {r.contact.phone && (
-                  <a href={`tel:${r.contact.phone}`} className="inline-flex items-center gap-2 font-semibold text-forest-700 underline underline-offset-4">
+                  <a href={`tel:${r.contact.phone}`} className="inline-flex items-center gap-2 font-semibold text-brand-700 underline underline-offset-4">
                     <PhoneIcon size={18} /> {formatPhone(r.contact.phone)}
                   </a>
                 )}
@@ -231,7 +231,7 @@ export function RequestDetail() {
               <>
                 {r.area && (
                   <p className="flex items-center gap-2 text-base">
-                    <PinIcon size={20} className="text-forest-600" /> {r.area.city}, {r.area.pincode}
+                    <PinIcon size={20} className="text-brand-600" /> {r.area.city}, {r.area.pincode}
                   </p>
                 )}
                 <p className="mt-2 text-sm text-ink-500">

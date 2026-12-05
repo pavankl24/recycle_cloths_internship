@@ -79,8 +79,8 @@ export function AddressForm({
               key={l}
               className={cx(
                 'flex min-h-12 cursor-pointer items-center justify-center rounded-xl text-base font-semibold ring-1 ring-inset transition-colors',
-                'has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-forest-600',
-                a.label === l ? 'bg-forest-700 text-white ring-forest-700' : 'bg-cream-50 text-ink-700 ring-cream-300 hover:bg-forest-50',
+                'has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-600',
+                a.label === l ? 'bg-brand-700 text-white ring-brand-700' : 'bg-mist-50 text-ink-700 ring-mist-300 hover:bg-brand-50',
               )}
             >
               <input type="radio" name="label" value={l} checked={a.label === l} onChange={() => setA((s) => ({ ...s, label: l }))} className="sr-only" />
@@ -109,8 +109,8 @@ export function AddressForm({
         <Input label="PIN code" required inputMode="numeric" autoComplete="postal-code" maxLength={6} value={a.pincode} onChange={set('pincode')} onBlur={blur('pincode')} error={err('pincode')} />
       </div>
       {showDefaultToggle && (
-        <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl bg-cream-100 px-4 text-base ring-1 ring-inset ring-cream-300">
-          <input type="checkbox" checked={!!a.isDefault} onChange={(e) => setA((s) => ({ ...s, isDefault: e.target.checked }))} className="size-5 accent-forest-700" />
+        <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl bg-mist-100 px-4 text-base ring-1 ring-inset ring-mist-300">
+          <input type="checkbox" checked={!!a.isDefault} onChange={(e) => setA((s) => ({ ...s, isDefault: e.target.checked }))} className="size-5 accent-brand-700" />
           Use as my default pickup address
         </label>
       )}

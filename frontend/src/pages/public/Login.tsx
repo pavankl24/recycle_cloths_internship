@@ -82,13 +82,13 @@ export function Login() {
           </Card>
           <p className="mt-6 text-center text-base text-ink-700">
             New here?{' '}
-            <Link to="/register" className="font-semibold text-forest-700 underline decoration-2 underline-offset-4 hover:text-forest-900">
+            <Link to="/register" className="font-semibold text-brand-700 underline decoration-2 underline-offset-4 hover:text-brand-900">
               Create a free account
             </Link>
           </p>
         </div>
         <div className="hidden lg:block">
-          <div className="mx-auto max-w-md rounded-[2rem] bg-cream-50 p-8 shadow-soft ring-1 ring-cream-300/70">
+          <div className="mx-auto max-w-md rounded-[2rem] bg-mist-50 p-8 shadow-soft ring-1 ring-mist-300/70">
             <StepDelivered />
             <p className="mt-6 font-display text-2xl font-semibold">Every pickup reaches someone who needs it.</p>
             <p className="mt-2 text-base text-ink-700">Donations go only to organizations our team has verified.</p>

@@ -226,7 +226,7 @@ export function DonateWizard() {
 
   return (
     <>
-      <Link to={donation ? `/donor/donations/${donation.id}` : '/donor'} className="mb-4 inline-flex items-center gap-1.5 font-semibold text-forest-700 hover:text-forest-900">
+      <Link to={donation ? `/donor/donations/${donation.id}` : '/donor'} className="mb-4 inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:text-brand-900">
         <ArrowLeftIcon size={18} /> {donation ? 'Back to donation' : 'Back'}
       </Link>
       <PageHeader
@@ -309,7 +309,7 @@ export function DonateWizard() {
                 <CardHeader title="Pickup from" action={!resend && <Button size="sm" variant="ghost" onClick={() => goTo(1)}>Change</Button>} />
                 {selectedAddress && (
                   <p className="flex gap-2 text-base">
-                    <PinIcon size={20} className="mt-0.5 shrink-0 text-forest-600" />
+                    <PinIcon size={20} className="mt-0.5 shrink-0 text-brand-600" />
                     <span>
                       {selectedAddress.line1}
                       {selectedAddress.landmark && <>, {selectedAddress.landmark}</>}
@@ -318,14 +318,14 @@ export function DonateWizard() {
                     </span>
                   </p>
                 )}
-                {note.trim() && <p className="mt-3 rounded-xl bg-cream-200/70 px-3 py-2 text-base text-ink-700">“{note.trim()}”</p>}
+                {note.trim() && <p className="mt-3 rounded-xl bg-mist-200/70 px-3 py-2 text-base text-ink-700">“{note.trim()}”</p>}
               </Card>
               <Card tone="forest">
                 <CardHeader title="Sending to" action={<Button size="sm" variant="ghost" onClick={() => goTo(step - 1)}>Change</Button>} />
                 {org && (
                   <>
                     <p className="font-display text-xl font-semibold">{org.name}</p>
-                    {org.matchReason && <p className="mt-1 text-base text-forest-800">{org.matchReason}</p>}
+                    {org.matchReason && <p className="mt-1 text-base text-brand-800">{org.matchReason}</p>}
                   </>
                 )}
                 <p className="mt-3 text-base text-ink-700">
@@ -338,7 +338,7 @@ export function DonateWizard() {
       </section>
 
       {/* Actions */}
-      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 -mx-4 mt-8 border-t border-cream-300/70 bg-cream-100/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
+      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 -mx-4 mt-8 border-t border-mist-300/70 bg-mist-100/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
         <div className="flex flex-wrap items-center gap-3">
           {step > 0 && (
             <Button variant="quiet" onClick={() => goTo(step - 1)} disabled={!!busy}>

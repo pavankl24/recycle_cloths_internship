@@ -37,11 +37,11 @@ export function MyComplaints() {
                 </div>
                 <p className="mt-2 text-base">{c.description}</p>
                 {c.resolutionNote && (
-                  <p className="mt-2 rounded-xl bg-forest-50 px-3 py-2 text-base text-forest-800 ring-1 ring-inset ring-forest-100">
+                  <p className="mt-2 rounded-xl bg-brand-50 px-3 py-2 text-base text-brand-800 ring-1 ring-inset ring-brand-100">
                     Our team: “{c.resolutionNote}”
                   </p>
                 )}
-                <Link to={link(c)} className="mt-2 inline-block font-semibold text-forest-700 underline underline-offset-4">
+                <Link to={link(c)} className="mt-2 inline-block font-semibold text-brand-700 underline underline-offset-4">
                   View donation
                 </Link>
               </Card>

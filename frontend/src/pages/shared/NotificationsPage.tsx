@@ -104,9 +104,9 @@ export function NotificationsPage() {
             <section key={day} className="mb-5" aria-label={day}>
             <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-500">{day}</h2>
             <Card padding="none">
-              <ul className="divide-y divide-cream-300/60">
+              <ul className="divide-y divide-mist-300/60">
                 {items.map((n) => (
-                  <li key={n.id} className={cx('flex gap-4 px-4 py-4 sm:px-5', !n.read && 'bg-forest-50/50')}>
+                  <li key={n.id} className={cx('flex gap-4 px-4 py-4 sm:px-5', !n.read && 'bg-brand-50/50')}>
                     <NotificationIcon type={n.type} />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-ink-500">{notificationLabel(n.type)}</p>

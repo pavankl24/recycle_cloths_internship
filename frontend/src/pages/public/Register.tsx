@@ -45,12 +45,12 @@ export function Register() {
                 key={o.role}
                 type="button"
                 onClick={() => setParams({ role: o.role })}
-                className="group flex flex-col rounded-3xl bg-cream-50 p-5 text-left shadow-soft ring-1 ring-cream-300/70 transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-lift hover:ring-forest-200"
+                className="group flex flex-col rounded-3xl bg-mist-50 p-5 text-left shadow-soft ring-1 ring-mist-300/70 transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-lift hover:ring-brand-200"
               >
-                <span className="block rounded-2xl bg-cream-100 p-2">{o.art}</span>
-                <span className="mt-4 block font-display text-2xl font-semibold group-hover:text-forest-800">{o.title}</span>
+                <span className="block rounded-2xl bg-mist-100 p-2">{o.art}</span>
+                <span className="mt-4 block font-display text-2xl font-semibold group-hover:text-brand-800">{o.title}</span>
                 <span className="mt-1 block text-base text-ink-700">{o.text}</span>
-                <span className="mt-4 font-semibold text-forest-700">Continue →</span>
+                <span className="mt-4 font-semibold text-brand-700">Continue →</span>
               </button>
             ))}
           </fieldset>
@@ -58,7 +58,7 @@ export function Register() {
 
         <p className="mt-8 text-center text-base text-ink-700">
           Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-forest-700 underline decoration-2 underline-offset-4 hover:text-forest-900">
+          <Link to="/login" className="font-semibold text-brand-700 underline decoration-2 underline-offset-4 hover:text-brand-900">
             Log in
           </Link>
         </p>
@@ -125,8 +125,8 @@ function RegisterForm({ role, onChangeRole }: { role: ChosenRole; onChangeRole: 
 
   return (
     <Card ref={enterRef} className="mx-auto mt-8 max-w-xl" padding="lg">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-forest-50 px-4 py-2.5 ring-1 ring-forest-100">
-        <span className="font-semibold text-forest-800">{isNgo ? 'Organization account' : 'Donor account'}</span>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-brand-50 px-4 py-2.5 ring-1 ring-brand-100">
+        <span className="font-semibold text-brand-800">{isNgo ? 'Organization account' : 'Donor account'}</span>
         <Button variant="ghost" size="sm" onClick={onChangeRole}>
           Change
         </Button>

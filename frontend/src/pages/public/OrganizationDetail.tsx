@@ -15,7 +15,7 @@ export function OrganizationDetail() {
 
   return (
     <div className="mx-auto max-w-page px-4 py-8 sm:px-6 lg:px-10 sm:py-12 lg:px-10">
-      <Link to="/organizations" className="inline-flex min-h-11 items-center gap-2 rounded-xl text-base font-semibold text-forest-700 hover:text-forest-900">
+      <Link to="/organizations" className="inline-flex min-h-11 items-center gap-2 rounded-xl text-base font-semibold text-brand-700 hover:text-brand-900">
         <ArrowLeftIcon size={20} /> All organizations
       </Link>
 
@@ -59,7 +59,7 @@ export function OrganizationDetail() {
               <h2 className="font-display text-xl font-semibold">What they accept</h2>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {org.categories.map((c) => (
-                  <li key={c.id} className="rounded-full bg-forest-50 px-3.5 py-1.5 text-base font-medium text-forest-800 ring-1 ring-forest-100">
+                  <li key={c.id} className="rounded-full bg-brand-50 px-3.5 py-1.5 text-base font-medium text-brand-800 ring-1 ring-brand-100">
                     {c.name}
                   </li>
                 ))}
@@ -67,7 +67,7 @@ export function OrganizationDetail() {
               <h2 className="mt-6 font-display text-xl font-semibold">Picks up in</h2>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {org.serviceCities.map((c) => (
-                  <li key={c} className="rounded-full bg-cream-200 px-3.5 py-1.5 text-base text-ink-700">
+                  <li key={c} className="rounded-full bg-mist-200 px-3.5 py-1.5 text-base text-ink-700">
                     {c}
                   </li>
                 ))}
@@ -82,7 +82,7 @@ export function OrganizationDetail() {
                 href={org.website}
                 target="_blank"
                 rel="noopener noreferrer nofollow"
-                className="flex min-h-12 items-center gap-2 rounded-2xl bg-cream-50 px-4 text-base font-semibold text-forest-700 shadow-soft ring-1 ring-cream-300/70 hover:bg-forest-50"
+                className="flex min-h-12 items-center gap-2 rounded-2xl bg-mist-50 px-4 text-base font-semibold text-brand-700 shadow-soft ring-1 ring-mist-300/70 hover:bg-brand-50"
               >
                 <GlobeIcon /> Visit website <span className="sr-only">(opens in a new tab)</span>
               </a>

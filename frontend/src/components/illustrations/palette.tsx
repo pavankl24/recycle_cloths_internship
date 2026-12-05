@@ -2,22 +2,22 @@ import { useId, type ReactNode } from 'react';
 
 /**
  * Shared palette + frame for every illustration, so they read as one set:
- * warm flat shapes, soft ink outlines, cream / forest / terracotta / saffron.
+ * flat shapes, navy ink outlines, ocean blues with rose and amber highlights.
  * Hand-made inline SVG (no external images), so it never breaks the build
  * and scales crisply at any size.
  */
 export const C = {
-  ink: '#1c2621',
-  paper: '#fffdf8',
-  cream: '#fbf6ec',
-  cream2: '#f4ecdd',
-  cream3: '#e8dcc6',
-  forest: '#175643',
-  forest2: '#2d7c61',
-  sage: '#acd3c0',
-  mint: '#d6eadf',
-  clay: '#d0683f',
-  clayLight: '#eba584',
+  ink: '#0b1b3a',
+  paper: '#ffffff',
+  cream: '#f4f7fd',
+  cream2: '#e8eef9',
+  cream3: '#d6e0f1',
+  forest: '#1d4ed8',
+  forest2: '#3b7bf6',
+  sage: '#a5c4fd',
+  mint: '#dbe6fe',
+  clay: '#f43f5e',
+  clayLight: '#fda4af',
   saffron: '#f1b443',
   saffronLight: '#f6c96a',
   card: '#e3b77b', // cardboard

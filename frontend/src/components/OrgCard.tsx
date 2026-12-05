@@ -31,7 +31,7 @@ export function OrgCard({ org }: { org: PublicOrg }) {
         {topCategories.length > 0 && (
           <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Accepts">
             {topCategories.map((c) => (
-              <li key={c.id} className="rounded-full bg-cream-200 px-2.5 py-0.5 text-sm text-ink-700">
+              <li key={c.id} className="rounded-full bg-mist-200 px-2.5 py-0.5 text-sm text-ink-700">
                 {c.name}
               </li>
             ))}
@@ -41,7 +41,7 @@ export function OrgCard({ org }: { org: PublicOrg }) {
           </ul>
         )}
       </div>
-      <div className="flex items-center justify-between border-t border-cream-300/70 px-5 py-3 text-base font-semibold text-forest-700">
+      <div className="flex items-center justify-between border-t border-mist-300/70 px-5 py-3 text-base font-semibold text-brand-700">
         View details
         <ChevronRightIcon size={20} className="transition-transform duration-200 group-hover:translate-x-1" />
       </div>

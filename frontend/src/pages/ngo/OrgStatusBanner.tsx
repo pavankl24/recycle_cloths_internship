@@ -12,8 +12,8 @@ export function OrgStatusBanner({ org }: { org: PrivateOrg | null }) {
 
   const content = !org
     ? {
-        tone: 'bg-terracotta-50 ring-terracotta-100',
-        iconBox: 'bg-terracotta-600 text-white',
+        tone: 'bg-aqua-50 ring-aqua-100',
+        iconBox: 'bg-aqua-600 text-white',
         icon: <EditIcon />,
         title: 'Finish setting up your organization',
         text: 'Donors can only find you after you complete your profile and our team verifies it.',

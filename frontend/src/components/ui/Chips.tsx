@@ -36,10 +36,10 @@ export function ChoiceChips({
               key={o.value}
               className={cx(
                 'relative inline-flex min-h-11 cursor-pointer select-none items-center gap-2 rounded-full px-4 text-base font-medium ring-1 ring-inset transition-colors duration-150',
-                'has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-forest-600',
+                'has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-600',
                 checked
-                  ? 'bg-forest-700 text-white ring-forest-700'
-                  : 'bg-cream-50 text-ink-700 ring-cream-300 hover:bg-forest-50 hover:ring-forest-200',
+                  ? 'bg-brand-700 text-white ring-brand-700'
+                  : 'bg-mist-50 text-ink-700 ring-mist-300 hover:bg-brand-50 hover:ring-brand-200',
               )}
             >
               <input type="checkbox" className="sr-only" checked={checked} onChange={() => toggle(o.value)} />
@@ -114,23 +114,23 @@ export function TagInput({
       {hint && <p className="-mt-0.5 text-sm text-ink-500">{hint}</p>}
       <div
         className={cx(
-          'flex min-h-12 flex-wrap items-center gap-2 rounded-xl border bg-cream-50 px-2.5 py-2 shadow-inset',
+          'flex min-h-12 flex-wrap items-center gap-2 rounded-xl border bg-mist-50 px-2.5 py-2 shadow-inset',
           'focus-within:ring-4',
-          error ? 'border-danger-600 focus-within:ring-danger-600/15' : 'border-cream-300 focus-within:border-forest-600 focus-within:ring-forest-600/15',
+          error ? 'border-danger-600 focus-within:ring-danger-600/15' : 'border-mist-300 focus-within:border-brand-600 focus-within:ring-brand-600/15',
         )}
       >
         {all.map((v) => {
           const locked = lockedValues.some((l) => l.toLowerCase() === v.toLowerCase());
           return (
-            <span key={v} className="inline-flex items-center gap-1 rounded-full bg-forest-50 py-1 pl-3 pr-1 text-base font-medium text-forest-800 ring-1 ring-forest-200">
+            <span key={v} className="inline-flex items-center gap-1 rounded-full bg-brand-50 py-1 pl-3 pr-1 text-base font-medium text-brand-800 ring-1 ring-brand-200">
               {v}
               {locked ? (
-                <span className="px-2 text-xs text-forest-700">home</span>
+                <span className="px-2 text-xs text-brand-700">home</span>
               ) : (
                 <button
                   type="button"
                   onClick={() => onChange(value.filter((x) => x !== v))}
-                  className="grid size-8 place-items-center rounded-full hover:bg-forest-100"
+                  className="grid size-8 place-items-center rounded-full hover:bg-brand-100"
                   aria-label={`Remove ${v}`}
                 >
                   <svg viewBox="0 0 20 20" className="size-3.5" fill="currentColor" aria-hidden>

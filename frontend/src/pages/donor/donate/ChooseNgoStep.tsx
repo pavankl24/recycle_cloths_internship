@@ -58,7 +58,7 @@ export function ChooseNgoStep({
   );
 
   const filters = (
-    <div className={cx('grid gap-4 rounded-2xl bg-cream-50 p-4 ring-1 ring-cream-300/70', tab === 'browse' ? 'sm:grid-cols-3' : 'sm:grid-cols-2')}>
+    <div className={cx('grid gap-4 rounded-2xl bg-mist-50 p-4 ring-1 ring-mist-300/70', tab === 'browse' ? 'sm:grid-cols-3' : 'sm:grid-cols-2')}>
       {tab === 'browse' && (
         <Input
           label="City"
@@ -101,7 +101,7 @@ export function ChooseNgoStep({
         const available = serves(o, pickupCity) && !tried;
         return (
           <li key={o.id}>
-            <Card className={cx('flex h-full flex-col', isSelected && 'ring-2 ring-forest-600')}>
+            <Card className={cx('flex h-full flex-col', isSelected && 'ring-2 ring-brand-600')}>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone="accent">{orgTypeLabel[o.type]}</Badge>
                 <Badge tone="success">
@@ -114,11 +114,11 @@ export function ChooseNgoStep({
                 {o.serviceCities.filter((c) => c !== o.city).length > 0 && <> + {o.serviceCities.filter((c) => c !== o.city).length} more</>}
               </p>
               {o.matchReason ? (
-                <p className="mt-3 rounded-xl bg-forest-50 px-3 py-2 text-base font-medium text-forest-800 ring-1 ring-inset ring-forest-100">
+                <p className="mt-3 rounded-xl bg-brand-50 px-3 py-2 text-base font-medium text-brand-800 ring-1 ring-inset ring-brand-100">
                   {o.matchReason}
                 </p>
               ) : !available ? (
-                <p className="mt-3 rounded-xl bg-cream-200 px-3 py-2 text-base text-ink-700">
+                <p className="mt-3 rounded-xl bg-mist-200 px-3 py-2 text-base text-ink-700">
                   {tried ? 'You already sent this donation here.' : `Doesn’t collect in ${pickupCity}.`}
                 </p>
               ) : null}
@@ -254,13 +254,13 @@ export function OrgDrawer({
     >
       {org && (
         <div className="space-y-5">
-          {org.matchReason && <p className="rounded-xl bg-forest-50 px-3 py-2 font-medium text-forest-800 ring-1 ring-inset ring-forest-100">{org.matchReason}</p>}
+          {org.matchReason && <p className="rounded-xl bg-brand-50 px-3 py-2 font-medium text-brand-800 ring-1 ring-inset ring-brand-100">{org.matchReason}</p>}
           {org.description && <p className="whitespace-pre-line text-base text-ink-700">{org.description}</p>}
           <section>
             <h3 className="mb-2 font-semibold">They accept</h3>
             <ul className="flex flex-wrap gap-1.5">
               {org.categories.map((c) => (
-                <li key={c.id} className="rounded-full bg-cream-200 px-3 py-1 text-sm text-ink-700">
+                <li key={c.id} className="rounded-full bg-mist-200 px-3 py-1 text-sm text-ink-700">
                   {c.name}
                 </li>
               ))}
@@ -271,7 +271,7 @@ export function OrgDrawer({
             <p className="text-base text-ink-700">{[org.city, ...org.serviceCities.filter((c) => c !== org.city)].join(', ')}</p>
           </section>
           {org.website && (
-            <a href={org.website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 font-semibold text-forest-700 underline underline-offset-4">
+            <a href={org.website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 font-semibold text-brand-700 underline underline-offset-4">
               <GlobeIcon /> Visit website <span className="sr-only">(opens in a new tab)</span>
             </a>
           )}

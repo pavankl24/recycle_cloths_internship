@@ -99,7 +99,7 @@ function DonorReach({ org, cities }: { org: PublicOrg; cities: string[] }) {
       <ul className="mt-3 space-y-1.5">
         {reachable.map((a) => (
           <li key={a.id} className="flex gap-2 text-base text-ink-700">
-            <CheckIcon size={20} className="mt-0.5 shrink-0 text-forest-700" />
+            <CheckIcon size={20} className="mt-0.5 shrink-0 text-brand-700" />
             <span>
               They pick up from your <strong>{a.label}</strong> address in {a.city}
               {a.isDefault && ' (default)'}

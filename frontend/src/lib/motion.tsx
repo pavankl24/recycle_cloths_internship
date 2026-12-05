@@ -1,79 +1,54 @@
 /**
- * All UI motion goes through GSAP (gsap core + the useGSAP hook).
+ * All UI motion goes through GSAP: the core, the ScrollTrigger and SplitText
+ * plugins (both ship in the public `gsap` package under GSAP's no-charge
+ * Standard License) and the useGSAP hook from @gsap/react.
  *
  * Rules (docs/DESIGN.md "Motion"):
  * - Every animation runs inside gsap.matchMedia(MOTION_OK), so visitors who
  *   ask for reduced motion get the final state at once, with nothing hidden.
- * - Animations only move and fade (transform/opacity); content is never
- *   unreachable if a tween does not run.
- * - useGSAP reverts everything on unmount, so no tween outlives its component.
- * - "Play when scrolled into view" uses a small scroll check (onFirstView)
- *   instead of GSAP's ScrollTrigger plugin: the animations are still GSAP
- *   tweens, and the first page stays about 18 KB (gzip) lighter.
+ * - Animations move, scale, rotate and fade (transform/opacity only); content
+ *   is never unreachable if a tween does not run.
+ * - useGSAP reverts every tween, ScrollTrigger and split when a component
+ *   unmounts, so nothing outlives its component.
  * Spinners and the skeleton shimmer stay as tiny CSS loops.
  */
 import { useGSAP } from '@gsap/react';
 import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
 import { useRef, useState, type ComponentPropsWithoutRef } from 'react';
 
-gsap.registerPlugin(useGSAP);
-gsap.defaults({ ease: 'power3.out', duration: 0.45 });
+gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText);
+gsap.defaults({ ease: 'power3.out', duration: 0.6 });
 
-export { gsap, useGSAP };
+export { gsap, ScrollTrigger, SplitText, useGSAP };
 
 /** Media query under which animations run. */
 export const MOTION_OK = '(prefers-reduced-motion: no-preference)';
+/** Fine pointer (mouse/trackpad): hover effects such as tilt and magnetic pull. */
+export const HOVER_OK = '(prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine)';
 
 export const motionAllowed = () => typeof window !== 'undefined' && window.matchMedia(MOTION_OK).matches;
 
 /** Properties cleared after an entrance, so later CSS (hover, focus) is untouched. */
-const CLEAR = 'transform,opacity,visibility';
+export const CLEAR = 'transform,opacity,visibility';
 
 /**
- * Calls `onEnter` once per element, as soon as its top edge rises above
- * `line` (a fraction of the viewport height), checked now and on every
- * scroll/resize frame. Elements already scrolled past (a fast jump, an anchor
- * link, a restored scroll position) count too, so nothing stays hidden.
- * Elements reaching the line in the same frame arrive together as one batch.
- * Returns a function that stops watching.
+ * Plays an entrance animation on an element when it mounts (and again when
+ * any dependency changes). With `stagger`, the element's children animate one
+ * after another instead of the element itself.
  */
-function onFirstView(elements: Element[], onEnter: (batch: Element[]) => void, line = 0.9) {
-  let pending = [...elements];
-  let frame = 0;
-  const check = () => {
-    frame = 0;
-    const limit = window.innerHeight * line;
-    const batch = pending.filter((el) => el.getBoundingClientRect().top < limit);
-    if (!batch.length) return;
-    pending = pending.filter((el) => !batch.includes(el));
-    onEnter(batch);
-    if (!pending.length) stop();
-  };
-  const schedule = () => {
-    if (!frame) frame = requestAnimationFrame(check);
-  };
-  const stop = () => {
-    cancelAnimationFrame(frame);
-    window.removeEventListener('scroll', schedule);
-    window.removeEventListener('resize', schedule);
-  };
-  window.addEventListener('scroll', schedule, { passive: true });
-  window.addEventListener('resize', schedule, { passive: true });
-  check();
-  return stop;
-}
-
-/**
- * Plays a short entrance animation on an element when it mounts (and again
- * when any dependency changes).
- */
-export function useEnter<E extends HTMLElement>(from: gsap.TweenVars = {}, dependencies: unknown[] = []) {
+export function useEnter<E extends HTMLElement>(from: gsap.TweenVars & { children?: boolean } = {}, dependencies: unknown[] = []) {
   const ref = useRef<E>(null);
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
-        if (ref.current) gsap.from(ref.current, { autoAlpha: 0, y: 14, duration: 0.35, clearProps: CLEAR, ...from });
+        const el = ref.current;
+        if (!el) return;
+        const { children, ...vars } = from;
+        const targets = children && el.children.length ? Array.from(el.children) : el;
+        gsap.from(targets, { autoAlpha: 0, y: 18, duration: 0.45, clearProps: CLEAR, ...vars });
       });
       return () => mm.revert();
     },
@@ -89,25 +64,33 @@ export function Enter({ from, ...props }: ComponentPropsWithoutRef<'div'> & { fr
 }
 
 /**
- * Scroll reveal: every element marked `data-reveal` inside the returned ref
- * fades and rises into place the first time it scrolls into view, in small
- * staggered batches. Pass dependencies when the content loads later, and a
- * selector to reveal other elements (e.g. the cards of a grid).
+ * Scroll reveal: every element matching `selector` inside the returned ref
+ * animates into place the first time it scrolls into view, in staggered
+ * batches (ScrollTrigger.batch also fires for elements jumped past). `from`
+ * sets where they come from; pass dependencies when content loads later.
  */
-export function useReveal<E extends HTMLElement>(dependencies: unknown[] = [], selector = '[data-reveal]') {
+export function useReveal<E extends HTMLElement>(
+  dependencies: unknown[] = [],
+  selector = '[data-reveal]',
+  from: gsap.TweenVars = { y: 48, scale: 0.96 },
+) {
   const ref = useRef<E>(null);
   useGSAP(
-    (_context, contextSafe) => {
+    () => {
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
         const items = gsap.utils.toArray<HTMLElement>(selector, ref.current);
         if (!items.length) return;
-        gsap.set(items, { autoAlpha: 0, y: 28 });
-        // Elements entering together are animated as one staggered batch.
-        const reveal = contextSafe!((batch: Element[]) => {
-          gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.1, clearProps: CLEAR });
+        gsap.set(items, { autoAlpha: 0, ...from });
+        ScrollTrigger.batch(items, {
+          start: 'top 88%',
+          once: true,
+          onEnter: (batch) =>
+            gsap.to(batch, { autoAlpha: 1, x: 0, y: 0, scale: 1, rotation: 0, rotationX: 0, duration: 0.9, ease: 'expo.out', stagger: 0.12, clearProps: CLEAR }),
         });
-        return onFirstView(items, reveal);
+        // Content that arrives later (fetched cards) changes the page height: re-measure every
+        // ScrollTrigger on the page so sections further down still start at the right place.
+        if (dependencies.length) ScrollTrigger.refresh();
       });
       return () => mm.revert();
     },
@@ -116,33 +99,115 @@ export function useReveal<E extends HTMLElement>(dependencies: unknown[] = [], s
   return ref;
 }
 
-/** Opens a <dialog> with a slide: from below on phones, or as given. */
+/** Opens a <dialog> with an animation from the given starting point. */
 export function animateDialogOpen(el: HTMLElement, from: gsap.TweenVars) {
   if (!motionAllowed()) return;
-  gsap.fromTo(el, { autoAlpha: 0, ...from }, { autoAlpha: 1, x: 0, y: 0, scale: 1, duration: 0.32, clearProps: CLEAR });
+  gsap.fromTo(el, { autoAlpha: 0, ...from }, { autoAlpha: 1, x: 0, y: 0, scale: 1, duration: 0.45, ease: 'expo.out', clearProps: CLEAR });
 }
 
 /**
  * Counts from 0 to `target` once the element scrolls into view.
  * Shows the number straight away when the visitor prefers reduced motion.
  */
-export function useCountUp<E extends HTMLElement = HTMLElement>(target: number | null, durationMs = 1400) {
+export function useCountUp<E extends HTMLElement = HTMLElement>(target: number | null, durationMs = 1800) {
   const ref = useRef<E>(null);
   const [value, setValue] = useState(0);
   useGSAP(
-    (_context, contextSafe) => {
+    () => {
       if (target === null) return;
       if (!motionAllowed() || !ref.current) {
         setValue(target);
         return;
       }
       const counter = { n: 0 };
-      const count = contextSafe!(() => {
-        gsap.to(counter, { n: target, duration: durationMs / 1000, ease: 'power2.out', onUpdate: () => setValue(Math.round(counter.n)) });
+      gsap.to(counter, {
+        n: target,
+        duration: durationMs / 1000,
+        ease: 'power2.out',
+        onUpdate: () => setValue(Math.round(counter.n)),
+        scrollTrigger: { trigger: ref.current, start: 'top 92%', once: true },
       });
-      return onFirstView([ref.current], count);
     },
     { dependencies: [target, durationMs], revertOnUpdate: true },
   );
   return { ref, value };
+}
+
+/**
+ * Magnetic hover: elements marked `data-magnetic` inside the returned ref lean
+ * towards the mouse pointer and spring back when it leaves. Mouse/trackpad
+ * only, and off with reduced motion.
+ */
+export function useMagnetic<E extends HTMLElement>(strength = 0.35) {
+  const ref = useRef<E>(null);
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(HOVER_OK, () => {
+        const cleanups = gsap.utils.toArray<HTMLElement>('[data-magnetic]', ref.current).map((el) => {
+          const x = gsap.quickTo(el, 'x', { duration: 0.4, ease: 'power3.out' });
+          const y = gsap.quickTo(el, 'y', { duration: 0.4, ease: 'power3.out' });
+          const move = (e: PointerEvent) => {
+            const r = el.getBoundingClientRect();
+            x((e.clientX - (r.left + r.width / 2)) * strength);
+            y((e.clientY - (r.top + r.height / 2)) * strength);
+          };
+          const leave = () => gsap.to(el, { x: 0, y: 0, duration: 0.8, ease: 'elastic.out(1, 0.4)' });
+          el.addEventListener('pointermove', move);
+          el.addEventListener('pointerleave', leave);
+          return () => {
+            el.removeEventListener('pointermove', move);
+            el.removeEventListener('pointerleave', leave);
+          };
+        });
+        return () => cleanups.forEach((c) => c());
+      });
+      return () => mm.revert();
+    },
+    { scope: ref },
+  );
+  return ref;
+}
+
+/**
+ * 3D tilt: elements marked `data-tilt` inside the returned ref rotate slightly
+ * towards the pointer, with a soft lift, and settle back when it leaves.
+ * Mouse/trackpad only, and off with reduced motion. Pass dependencies when the
+ * cards load later.
+ */
+export function useTilt<E extends HTMLElement>(dependencies: unknown[] = [], maxDeg = 8) {
+  const ref = useRef<E>(null);
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(HOVER_OK, () => {
+        const cleanups = gsap.utils.toArray<HTMLElement>('[data-tilt]', ref.current).map((el) => {
+          gsap.set(el, { transformPerspective: 800 });
+          const rx = gsap.quickTo(el, 'rotationX', { duration: 0.5, ease: 'power3.out' });
+          const ry = gsap.quickTo(el, 'rotationY', { duration: 0.5, ease: 'power3.out' });
+          const move = (e: PointerEvent) => {
+            const r = el.getBoundingClientRect();
+            const px = (e.clientX - r.left) / r.width - 0.5;
+            const py = (e.clientY - r.top) / r.height - 0.5;
+            ry(px * maxDeg * 2);
+            rx(-py * maxDeg * 2);
+          };
+          const enter = () => gsap.to(el, { y: -6, scale: 1.02, duration: 0.4 });
+          const leave = () => gsap.to(el, { rotationX: 0, rotationY: 0, y: 0, scale: 1, duration: 0.7, ease: 'elastic.out(1, 0.5)' });
+          el.addEventListener('pointerenter', enter);
+          el.addEventListener('pointermove', move);
+          el.addEventListener('pointerleave', leave);
+          return () => {
+            el.removeEventListener('pointerenter', enter);
+            el.removeEventListener('pointermove', move);
+            el.removeEventListener('pointerleave', leave);
+          };
+        });
+        return () => cleanups.forEach((c) => c());
+      });
+      return () => mm.revert();
+    },
+    { scope: ref, dependencies, revertOnUpdate: true },
+  );
+  return ref;
 }

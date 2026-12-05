@@ -71,7 +71,7 @@ export function PasswordInput(props: Omit<InputProps, 'type' | 'trailing'>) {
             syncFromDom();
             setVisible((v) => !v);
           }}
-          className="min-h-10 rounded-lg px-3 text-sm font-semibold text-forest-700 hover:bg-forest-50"
+          className="min-h-10 rounded-lg px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50"
           aria-label={visible ? 'Hide password' : 'Show password'}
           aria-pressed={visible}
         >

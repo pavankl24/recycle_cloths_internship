@@ -31,7 +31,7 @@ export function Pagination({
     <nav aria-label={label} className="flex items-center justify-between gap-2 sm:justify-center">
       <button
         type="button"
-        className={cx(btn, 'text-forest-800 hover:bg-forest-50')}
+        className={cx(btn, 'text-brand-800 hover:bg-brand-50')}
         onClick={() => onChange(page - 1)}
         disabled={page <= 1}
         aria-label="Previous page"
@@ -56,7 +56,7 @@ export function Pagination({
                 onClick={() => onChange(p)}
                 aria-current={p === page ? 'page' : undefined}
                 aria-label={`Page ${p}`}
-                className={cx(btn, p === page ? 'bg-forest-700 text-white' : 'text-ink-700 hover:bg-cream-200')}
+                className={cx(btn, p === page ? 'bg-brand-700 text-white' : 'text-ink-700 hover:bg-mist-200')}
               >
                 {p}
               </button>
@@ -67,7 +67,7 @@ export function Pagination({
 
       <button
         type="button"
-        className={cx(btn, 'text-forest-800 hover:bg-forest-50')}
+        className={cx(btn, 'text-brand-800 hover:bg-brand-50')}
         onClick={() => onChange(page + 1)}
         disabled={page >= totalPages}
         aria-label="Next page"

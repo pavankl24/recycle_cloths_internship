@@ -58,7 +58,7 @@ export function VerificationQueue() {
           onChange={(s) => update({ status: s })}
           items={STATUSES.map((s) => ({ id: s, label: TAB_LABEL[s], count: counts?.[s] }))}
         />
-        <div className="grid gap-3 rounded-2xl bg-cream-50 p-4 shadow-soft ring-1 ring-cream-300/70 sm:grid-cols-3">
+        <div className="grid gap-3 rounded-2xl bg-mist-50 p-4 shadow-soft ring-1 ring-mist-300/70 sm:grid-cols-3">
           <Input label="Search" type="search" placeholder="Name, Darpan ID, email…" value={search} onChange={(e) => setSearch(e.target.value)} leading={<SearchIcon size={20} />} />
           <Input label="City" placeholder="Any city" value={city} onChange={(e) => setCity(e.target.value)} />
           <Select label="Type" placeholder="All types" value={type} onChange={(e) => update({ type: e.target.value })} options={Object.entries(orgTypeLabel).map(([value, label]) => ({ value, label }))} />
@@ -90,9 +90,9 @@ export function VerificationQueue() {
         ) : data ? (
           <div className={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
             {/* Table on tablet & desktop */}
-            <div className="hidden overflow-x-auto rounded-2xl bg-cream-50 shadow-soft ring-1 ring-cream-300/70 md:block">
+            <div className="hidden overflow-x-auto rounded-2xl bg-mist-50 shadow-soft ring-1 ring-mist-300/70 md:block">
               <table className="w-full text-left text-base">
-                <thead className="bg-cream-200/70 text-sm uppercase tracking-wide text-ink-500">
+                <thead className="bg-mist-200/70 text-sm uppercase tracking-wide text-ink-500">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-semibold">Organization</th>
                     <th scope="col" className="px-4 py-3 font-semibold">City</th>
@@ -102,9 +102,9 @@ export function VerificationQueue() {
                     <th scope="col" className="px-4 py-3"><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-cream-300/60">
+                <tbody className="divide-y divide-mist-300/60">
                   {data.items.map((o) => (
-                    <tr key={o.id} className="transition-colors hover:bg-cream-100">
+                    <tr key={o.id} className="transition-colors hover:bg-mist-100">
                       <td className="px-4 py-3">
                         <p className="font-semibold">{o.name}</p>
                         <p className="text-sm text-ink-500">
@@ -146,7 +146,7 @@ export function VerificationQueue() {
                   <button
                     type="button"
                     onClick={() => update({ open: o.id }, false)}
-                    className="flex w-full items-center gap-3 rounded-2xl bg-cream-50 p-4 text-left shadow-soft ring-1 ring-cream-300/70 transition-shadow hover:shadow-lift"
+                    className="flex w-full items-center gap-3 rounded-2xl bg-mist-50 p-4 text-left shadow-soft ring-1 ring-mist-300/70 transition-shadow hover:shadow-lift"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold">{o.name}</p>

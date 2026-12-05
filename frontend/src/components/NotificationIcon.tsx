@@ -4,11 +4,11 @@ import { cx } from './ui';
 
 type Tone = 'forest' | 'saffron' | 'danger' | 'sky' | 'ink';
 const tones: Record<Tone, string> = {
-  forest: 'bg-forest-50 text-forest-700 ring-forest-100',
+  forest: 'bg-brand-50 text-brand-700 ring-brand-100',
   saffron: 'bg-saffron-50 text-saffron-700 ring-saffron-300/60',
   danger: 'bg-danger-50 text-danger-700 ring-danger-600/20',
   sky: 'bg-sky-50 text-sky-900 ring-sky-200',
-  ink: 'bg-cream-200 text-ink-700 ring-cream-300',
+  ink: 'bg-mist-200 text-ink-700 ring-mist-300',
 };
 
 const BY_TYPE: Record<string, { icon: ComponentType<{ size?: number }>; tone: Tone; label: string }> = {

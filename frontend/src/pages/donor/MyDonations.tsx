@@ -130,8 +130,8 @@ export function DonationCard({ d }: { d: DonationListItem }) {
             )}
             {d.organization && <span>{d.status === 'REJECTED' || d.status === 'EXPIRED' ? 'Last sent to' : 'To'} {d.organization.name}</span>}
             {d.status === 'REQUESTED' && d.expiresAt && <span>Answer due by {formatDate(d.expiresAt)}</span>}
-            {d.status === 'DRAFT' && <span className="font-semibold text-forest-700">Continue where you left off</span>}
-            {(d.status === 'REJECTED' || d.status === 'EXPIRED') && <span className="font-semibold text-terracotta-700">Choose another organization</span>}
+            {d.status === 'DRAFT' && <span className="font-semibold text-brand-700">Continue where you left off</span>}
+            {(d.status === 'REJECTED' || d.status === 'EXPIRED') && <span className="font-semibold text-aqua-700">Choose another organization</span>}
           </p>
         </div>
         <ChevronRightIcon className="shrink-0 text-ink-500 transition-transform group-hover:translate-x-1" />

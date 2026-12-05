@@ -2,8 +2,9 @@
 
 /*
  * Design tokens: see docs/DESIGN.md for the full rationale and contrast checks.
- * Warm but modern: soft cream page, white cards, forest green for primary
- * actions, terracotta and saffron accents, sans-serif type throughout. Text colours are chosen to pass WCAG AA on every surface.
+ * "Ocean blue": cool white surfaces, navy text, royal blue for primary actions
+ * (with blue-to-indigo gradients on feature bands), cyan and amber accents.
+ * Every text colour passes WCAG AA on the surfaces it is used on.
  */
 @theme {
   /* Page width: one value for every layout (header, main, footer, sections). */
@@ -12,38 +13,38 @@
   --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
   --font-display: var(--font-sans);
 
-  /* Surfaces */
-  --color-cream-50: #ffffff;
-  --color-cream-100: #fdfbf7;
-  --color-cream-200: #f6f1e8;
-  --color-cream-300: #ebe3d4;
-  --color-cream-400: #d9ccb4;
+  /* Surfaces: mist */
+  --color-mist-50: #ffffff;
+  --color-mist-100: #f4f7fd;
+  --color-mist-200: #e8eef9;
+  --color-mist-300: #d6e0f1;
+  --color-mist-400: #b3c3de;
 
-  /* Text */
-  --color-ink-900: #1c2621;
-  --color-ink-700: #3a4740;
-  --color-ink-500: #57645d;
+  /* Text: navy ink */
+  --color-ink-900: #0b1b3a;
+  --color-ink-700: #2a3a57;
+  --color-ink-500: #4a5874;
 
-  /* Primary: forest green */
-  --color-forest-50: #edf5f1;
-  --color-forest-100: #d6eadf;
-  --color-forest-200: #acd3c0;
-  --color-forest-400: #4f9b7f;
-  --color-forest-500: #2d7c61;
-  --color-forest-600: #1f6a52;
-  --color-forest-700: #175643;
-  --color-forest-800: #114436;
-  --color-forest-900: #0b3128;
+  /* Primary: royal blue */
+  --color-brand-50: #eef4ff;
+  --color-brand-100: #dbe6fe;
+  --color-brand-200: #bfd3fe;
+  --color-brand-400: #6096fa;
+  --color-brand-500: #3b7bf6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #172f7a;
 
-  /* Accent: terracotta */
-  --color-terracotta-50: #fdf1ea;
-  --color-terracotta-100: #f9ddcd;
-  --color-terracotta-300: #eba584;
-  --color-terracotta-500: #d0683f;
-  --color-terracotta-600: #b5532c;
-  --color-terracotta-700: #934222;
+  /* Accent: cyan (aqua) */
+  --color-aqua-50: #ecfeff;
+  --color-aqua-100: #cffafe;
+  --color-aqua-300: #67e8f9;
+  --color-aqua-500: #06b6d4;
+  --color-aqua-600: #0e7490;
+  --color-aqua-700: #155e75;
 
-  /* Accent: saffron */
+  /* Accent: amber (saffron) */
   --color-saffron-50: #fef7e6;
   --color-saffron-100: #fcebc4;
   --color-saffron-300: #f6c96a;
@@ -55,9 +56,10 @@
   --color-danger-600: #b3261e;
   --color-danger-700: #8f1d17;
 
-  /* Depth */
-  --shadow-soft: 0 1px 2px rgb(28 38 33 / 0.05), 0 4px 14px -4px rgb(28 38 33 / 0.08);
-  --shadow-lift: 0 2px 6px rgb(28 38 33 / 0.06), 0 18px 40px -12px rgb(28 38 33 / 0.18);
+  /* Depth (navy-tinted shadows, plus a blue glow for primary actions) */
+  --shadow-soft: 0 1px 2px rgb(11 27 58 / 0.05), 0 4px 14px -4px rgb(11 27 58 / 0.08);
+  --shadow-lift: 0 2px 6px rgb(11 27 58 / 0.06), 0 18px 40px -12px rgb(11 27 58 / 0.2);
+  --shadow-glow: 0 10px 30px -8px rgb(37 99 235 / 0.45);
   --shadow-inset: inset 0 1px 0 rgb(255 255 255 / 0.6);
 
   --radius-xl: 0.875rem;
@@ -78,10 +80,23 @@
   html {
     font-size: 100%; /* 16px base (browser default) */
     -webkit-text-size-adjust: 100%;
+    /* No visible scrollbars anywhere (owner's request): pages still scroll with the wheel,
+       touch, trackpad and keyboard. Decorations never cause sideways scrolling. */
+    scrollbar-width: none;
+    overflow-x: clip;
+  }
+  body {
+    overflow-x: clip;
+  }
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
   }
 
   body {
-    @apply bg-cream-100 font-sans text-ink-900 antialiased;
+    @apply bg-mist-50 font-sans text-ink-900 antialiased;
     line-height: 1.6;
     font-feature-settings: 'cv11', 'ss01';
   }
@@ -103,13 +118,13 @@
 
   /* One clear, high-contrast focus ring everywhere (keyboard only). */
   :focus-visible {
-    outline: 3px solid var(--color-forest-600);
+    outline: 3px solid var(--color-brand-600);
     outline-offset: 2px;
     border-radius: 6px;
   }
 
   dialog::backdrop {
-    background: rgb(11 49 40 / 0.45);
+    background: rgb(11 27 58 / 0.5);
     backdrop-filter: blur(2px);
   }
 
@@ -133,11 +148,32 @@
 
   /* Subtle paper texture for hero/feature bands (pure CSS, no image). */
   .paper {
-    background-color: var(--color-cream-100);
+    background-color: var(--color-mist-100);
     background-image:
-      radial-gradient(circle at 12% 18%, rgb(241 180 67 / 0.08) 0, transparent 38%),
-      radial-gradient(circle at 88% 8%, rgb(45 124 97 / 0.07) 0, transparent 42%),
-      radial-gradient(circle at 70% 92%, rgb(208 104 63 / 0.06) 0, transparent 40%);
+      radial-gradient(circle at 10% 15%, rgb(59 123 246 / 0.16) 0, transparent 40%),
+      radial-gradient(circle at 90% 10%, rgb(99 102 241 / 0.14) 0, transparent 42%),
+      radial-gradient(circle at 70% 95%, rgb(6 182 212 / 0.12) 0, transparent 40%);
+  }
+
+  /* Blue-to-indigo band for feature sections and the primary call to action. */
+  .ocean {
+    background-image: linear-gradient(135deg, var(--color-brand-700) 0%, #3730a3 100%);
+  }
+
+  /* Gradient text for one highlighted phrase per page (meets AA: darkest stops only). */
+  .text-gradient {
+    background-image: linear-gradient(90deg, var(--color-brand-700), #4338ca 60%, var(--color-aqua-700));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  /* When the phrase is split into animated words (GSAP SplitText), each word and its mask
+     becomes its own layer, so each one paints the gradient itself. */
+  .text-gradient * {
+    background-image: inherit;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 }
 

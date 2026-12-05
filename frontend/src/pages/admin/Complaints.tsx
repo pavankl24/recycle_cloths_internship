@@ -114,7 +114,7 @@ function ComplaintDrawer({ id, onClose, onChanged }: { id: string | null; onClos
             <p className="text-sm text-ink-500">
               Reported {formatDateTime(c.createdAt)} by {c.raisedByRole === 'donor' ? 'the donor' : 'the organization'}
             </p>
-            <blockquote className="mt-2 rounded-xl bg-cream-200/70 px-4 py-3 text-base ring-1 ring-inset ring-cream-300/70">{c.description}</blockquote>
+            <blockquote className="mt-2 rounded-xl bg-mist-200/70 px-4 py-3 text-base ring-1 ring-inset ring-mist-300/70">{c.description}</blockquote>
           </section>
           <section className="grid gap-4 sm:grid-cols-2">
             <Party title="Donor" lines={[d.donor.name, d.donor.email, d.donor.phone ? formatPhone(d.donor.phone) : null]} highlight={c.raisedByRole === 'donor'} />
@@ -128,7 +128,7 @@ function ComplaintDrawer({ id, onClose, onChanged }: { id: string | null; onClos
             <span className="font-semibold">Donation:</span>
             <DonationStatusBadge status={c.donationStatus} />
             {c.previousDonationStatus && <span className="text-ink-500">(was {donationStatusMeta[c.previousDonationStatus].label} before the complaint)</span>}
-            <Link to={`/admin/donations?open=${c.donationId}`} className="font-semibold text-forest-700 underline">
+            <Link to={`/admin/donations?open=${c.donationId}`} className="font-semibold text-brand-700 underline">
               Open donation
             </Link>
           </section>
@@ -163,7 +163,7 @@ function ComplaintDrawer({ id, onClose, onChanged }: { id: string | null; onClos
 
 function Party({ title, lines, highlight }: { title: string; lines: (string | null)[]; highlight: boolean }) {
   return (
-    <div className={cx('rounded-2xl p-4 ring-1', highlight ? 'bg-saffron-50 ring-saffron-300' : 'bg-cream-50 ring-cream-300/70')}>
+    <div className={cx('rounded-2xl p-4 ring-1', highlight ? 'bg-saffron-50 ring-saffron-300' : 'bg-mist-50 ring-mist-300/70')}>
       <p className="text-sm font-semibold uppercase tracking-wide text-ink-500">
         {title} {highlight && '· reported it'}
       </p>
@@ -209,7 +209,7 @@ function ActionForm({ c, onDone }: { c: Complaint; onDone: (next: AdminComplaint
   }
 
   return (
-    <form onSubmit={(e) => void act('resolve', e)} noValidate className="space-y-4 rounded-2xl bg-cream-100 p-4 ring-1 ring-cream-300/70">
+    <form onSubmit={(e) => void act('resolve', e)} noValidate className="space-y-4 rounded-2xl bg-mist-100 p-4 ring-1 ring-mist-300/70">
       <h3 className="font-display text-lg font-semibold">Take action</h3>
       {c.status === 'open' && (
         <Button variant="secondary" onClick={() => void act('start_review')} loading={busy === 'start_review'} disabled={!!busy && busy !== 'start_review'}>
@@ -227,7 +227,7 @@ function ActionForm({ c, onDone }: { c: Complaint; onDone: (next: AdminComplaint
             ] as const
           ).map(([v, label]) => (
             <label key={v} className="flex min-h-11 items-center gap-3 text-base">
-              <input type="radio" name="outcome" className="size-5 accent-forest-700" checked={outcome === v} onChange={() => setOutcome(v)} />
+              <input type="radio" name="outcome" className="size-5 accent-brand-700" checked={outcome === v} onChange={() => setOutcome(v)} />
               {label}
             </label>
           ))}

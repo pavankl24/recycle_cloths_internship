@@ -33,7 +33,7 @@ export function Field({
       <label htmlFor={id} className={cx('text-base font-semibold text-ink-900', hideLabel && 'sr-only')}>
         {label}
         {required && (
-          <span className="ml-0.5 text-terracotta-600" aria-hidden>
+          <span className="ml-0.5 text-aqua-600" aria-hidden>
             *
           </span>
         )}
@@ -60,12 +60,12 @@ export function Field({
 /** Shared visual style for text-like controls. */
 export const controlClass = (invalid: boolean, extra?: string) =>
   cx(
-    'w-full min-h-12 rounded-xl border bg-cream-50 px-4 py-2.5 text-base text-ink-900 shadow-inset',
-    'placeholder:text-ink-500/70 transition-[border-color,box-shadow] duration-150',
-    'hover:border-cream-400 focus:outline-none focus:ring-4',
+    'w-full min-h-12 rounded-xl border bg-mist-100 px-4 py-2.5 text-base text-ink-900',
+    'placeholder:text-ink-500/70 transition-[border-color,box-shadow,background-color] duration-200',
+    'hover:bg-mist-200/70 focus:bg-white focus:outline-none focus:ring-4',
     invalid
       ? 'border-danger-600 focus:border-danger-600 focus:ring-danger-600/15'
-      : 'border-cream-300 focus:border-forest-600 focus:ring-forest-600/15',
-    'disabled:cursor-not-allowed disabled:bg-cream-200 disabled:text-ink-500',
+      : 'border-transparent focus:border-brand-600 focus:ring-brand-600/15',
+    'disabled:cursor-not-allowed disabled:bg-mist-200 disabled:text-ink-500',
     extra,
   );

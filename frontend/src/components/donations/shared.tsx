@@ -60,10 +60,10 @@ export const categoryLabel = (i: { categoryName: string; parentName: string | nu
 
 export function ItemList({ items }: { items: DonationItem[] }) {
   return (
-    <ul className="divide-y divide-cream-300/70">
+    <ul className="divide-y divide-mist-300/70">
       {items.map((i) => (
         <li key={i.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-          <span className="grid min-w-12 place-items-center rounded-xl bg-forest-50 px-2 py-1.5 text-lg font-bold tabular-nums text-forest-800 ring-1 ring-forest-100">
+          <span className="grid min-w-12 place-items-center rounded-xl bg-brand-50 px-2 py-1.5 text-lg font-bold tabular-nums text-brand-800 ring-1 ring-brand-100">
             {i.quantity}
           </span>
           <div className="min-w-0 flex-1">

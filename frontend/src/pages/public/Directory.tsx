@@ -74,7 +74,7 @@ export function Directory() {
         </p>
       </header>
 
-      <section aria-label="Filters" className="mt-8 grid gap-4 rounded-3xl bg-cream-50 p-4 shadow-soft ring-1 ring-cream-300/70 sm:grid-cols-2 sm:p-5 lg:grid-cols-4">
+      <section aria-label="Filters" className="mt-8 grid gap-4 rounded-3xl bg-mist-50 p-4 shadow-soft ring-1 ring-mist-300/70 sm:grid-cols-2 sm:p-5 lg:grid-cols-4">
         <Input
           label="Search"
           type="search"
@@ -122,7 +122,7 @@ export function Directory() {
               {hasFilters && (
                 <>
                   {' · '}
-                  <button type="button" onClick={clearAll} className="font-semibold text-forest-700 underline underline-offset-4">
+                  <button type="button" onClick={clearAll} className="font-semibold text-brand-700 underline underline-offset-4">
                     Clear filters
                   </button>
                 </>

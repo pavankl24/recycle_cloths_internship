@@ -73,7 +73,7 @@ export function Pickups() {
                 <p className="text-base text-ink-700">{p.categories.join(', ')}</p>
                 {p.address && (
                   <p className="mt-2 flex gap-2 text-base">
-                    <PinIcon size={18} className="mt-0.5 shrink-0 text-forest-600" />
+                    <PinIcon size={18} className="mt-0.5 shrink-0 text-brand-600" />
                     <span>
                       {p.address.line1}
                       {p.address.landmark && `, ${p.address.landmark}`}, {p.address.city} {p.address.pincode}
@@ -81,7 +81,7 @@ export function Pickups() {
                   </p>
                 )}
                 {p.phone && (
-                  <a href={`tel:${p.phone}`} className="mt-1 inline-flex items-center gap-2 font-semibold text-forest-700 underline underline-offset-4">
+                  <a href={`tel:${p.phone}`} className="mt-1 inline-flex items-center gap-2 font-semibold text-brand-700 underline underline-offset-4">
                     <PhoneIcon size={16} /> {formatPhone(p.phone)}
                   </a>
                 )}

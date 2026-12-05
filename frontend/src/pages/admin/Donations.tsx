@@ -64,7 +64,7 @@ export function Donations() {
           </Button>
         }
       />
-      <section aria-label="Filters" className="mb-5 grid gap-4 rounded-3xl bg-cream-50 p-4 shadow-soft ring-1 ring-cream-300/70 sm:grid-cols-2 sm:p-5 lg:grid-cols-4">
+      <section aria-label="Filters" className="mb-5 grid gap-4 rounded-3xl bg-mist-50 p-4 shadow-soft ring-1 ring-mist-300/70 sm:grid-cols-2 sm:p-5 lg:grid-cols-4">
         <Input label="Search" type="search" placeholder="NGO, donor, item, city or ID" value={search} onChange={(e) => setSearch(e.target.value)} leading={<SearchIcon size={20} />} />
         <Select label="Status" placeholder="Any status" value={f.status} onChange={(e) => set({ status: e.target.value })} options={STATUSES.map((s) => ({ value: s, label: donationStatusMeta[s].label }))} />
         <Input label="Donor" placeholder="Name or email" value={donor} onChange={(e) => setDonor(e.target.value)} />
@@ -72,7 +72,7 @@ export function Donations() {
         <Input label="Created from" type="date" value={f.from} onChange={(e) => set({ from: e.target.value })} />
         <Input label="Created to" type="date" value={f.to} onChange={(e) => set({ to: e.target.value })} />
         <label className="flex min-h-12 items-center gap-3 self-end rounded-xl px-1 text-base font-semibold">
-          <input type="checkbox" className="size-5 accent-forest-700" checked={f.flagged === 'true'} onChange={(e) => set({ flagged: e.target.checked ? 'true' : '' })} />
+          <input type="checkbox" className="size-5 accent-brand-700" checked={f.flagged === 'true'} onChange={(e) => set({ flagged: e.target.checked ? 'true' : '' })} />
           Flagged for review only
         </label>
         {f.orgId && (
@@ -103,9 +103,9 @@ export function Donations() {
               </span>
             )}
           </p>
-          <div className="hidden overflow-x-auto rounded-2xl bg-cream-50 shadow-soft ring-1 ring-cream-300/70 lg:block">
+          <div className="hidden overflow-x-auto rounded-2xl bg-mist-50 shadow-soft ring-1 ring-mist-300/70 lg:block">
             <table className="w-full text-left text-base">
-              <thead className="border-b border-cream-300/70 text-sm uppercase tracking-wide text-ink-500">
+              <thead className="border-b border-mist-300/70 text-sm uppercase tracking-wide text-ink-500">
                 <tr>
                   {['Donation', 'Donor', 'Organization', 'Status', 'Created', ''].map((h) => (
                     <th key={h} scope="col" className="px-4 py-3 font-semibold">
@@ -114,9 +114,9 @@ export function Donations() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-cream-300/60">
+              <tbody className="divide-y divide-mist-300/60">
                 {data.items.map((d) => (
-                  <tr key={d.id} className={cx('hover:bg-cream-100/70', d.flaggedAt && 'bg-saffron-50/60')}>
+                  <tr key={d.id} className={cx('hover:bg-mist-100/70', d.flaggedAt && 'bg-saffron-50/60')}>
                     <td className="max-w-xs px-4 py-3">
                       <p className="font-semibold">{d.itemCount} items · {d.city ?? '—'}</p>
                       <p className="truncate text-sm text-ink-500" title={d.itemsSummary}>{d.itemsSummary}</p>
@@ -244,12 +244,12 @@ function DonationDrawer({ id, onClose, onChanged }: { id: string | null; onClose
               <h3 className="mb-2 font-semibold">Complaints</h3>
               <ul className="space-y-2">
                 {d.complaints.map((c) => (
-                  <li key={c.id} className="rounded-xl bg-cream-100 px-3 py-2 ring-1 ring-cream-300/70">
+                  <li key={c.id} className="rounded-xl bg-mist-100 px-3 py-2 ring-1 ring-mist-300/70">
                     <p className="text-sm font-semibold">
                       {complaintTypeLabel[c.type]} · by {c.raisedByRole === 'donor' ? 'donor' : 'NGO'} · {c.status.replace('_', ' ')}
                     </p>
                     <p className="text-base text-ink-700">{c.description}</p>
-                    <Link to={`/admin/complaints?open=${c.id}`} className="text-sm font-semibold text-forest-700 underline">
+                    <Link to={`/admin/complaints?open=${c.id}`} className="text-sm font-semibold text-brand-700 underline">
                       Open complaint
                     </Link>
                   </li>

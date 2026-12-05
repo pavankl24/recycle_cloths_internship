@@ -108,7 +108,7 @@ export function DonorProfile() {
                   <p className="font-semibold text-ink-900">Default pickup address</p>
                   <p>
                     None yet.{' '}
-                    <Link to="/donor/addresses" className="font-semibold text-forest-700 underline underline-offset-4">
+                    <Link to="/donor/addresses" className="font-semibold text-brand-700 underline underline-offset-4">
                       Add an address
                     </Link>
                   </p>

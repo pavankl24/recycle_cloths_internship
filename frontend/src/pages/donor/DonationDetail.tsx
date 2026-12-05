@@ -57,7 +57,7 @@ export function DonationDetail() {
 
   return (
     <>
-      <Link to="/donor/donations" className="mb-4 inline-flex items-center gap-1.5 font-semibold text-forest-700 hover:text-forest-900">
+      <Link to="/donor/donations" className="mb-4 inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:text-brand-900">
         <ArrowLeftIcon size={18} /> My donations
       </Link>
       <PageHeader
@@ -127,7 +127,7 @@ export function DonationDetail() {
                 <ShieldIcon size={18} /> {orgTypeLabel[d.organization.type]} · {d.organization.city}
               </p>
               {d.organization.description && <p className="mt-3 line-clamp-4 text-base text-ink-700">{d.organization.description}</p>}
-              <Link to={`/organizations/${d.organization.id}`} className="mt-3 inline-block font-semibold text-forest-700 underline underline-offset-4">
+              <Link to={`/organizations/${d.organization.id}`} className="mt-3 inline-block font-semibold text-brand-700 underline underline-offset-4">
                 View public profile
               </Link>
             </Card>
@@ -137,7 +137,7 @@ export function DonationDetail() {
             <CardHeader title="Pickup" />
             {d.pickupAddress ? (
               <p className="flex gap-2 text-base">
-                <PinIcon size={20} className="mt-0.5 shrink-0 text-forest-600" />
+                <PinIcon size={20} className="mt-0.5 shrink-0 text-brand-600" />
                 <span>
                   {d.pickupAddress.line1}
                   {d.pickupAddress.landmark && <>, {d.pickupAddress.landmark}</>}
@@ -148,7 +148,7 @@ export function DonationDetail() {
             ) : (
               <p className="text-base text-ink-500">No address chosen yet.</p>
             )}
-            {d.preferredNote && <p className="mt-3 rounded-xl bg-cream-200/70 px-3 py-2 text-base text-ink-700">“{d.preferredNote}”</p>}
+            {d.preferredNote && <p className="mt-3 rounded-xl bg-mist-200/70 px-3 py-2 text-base text-ink-700">“{d.preferredNote}”</p>}
           </Card>
 
           {(d.actions.request || d.actions.cancel || d.actions.delete) && (

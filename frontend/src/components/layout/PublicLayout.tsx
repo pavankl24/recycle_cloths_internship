@@ -10,10 +10,10 @@ export function PublicLayout() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <a href="#main" className="sr-only z-50 rounded-xl bg-cream-50 p-3 focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
+      <a href="#main" className="sr-only z-50 rounded-xl bg-mist-50 p-3 focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
         Skip to content
       </a>
-      <header className="sticky top-0 z-40 border-b border-cream-300/50 bg-cream-100/85 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-mist-300/50 bg-mist-100/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-page items-center justify-between gap-3 px-4 sm:h-[4.5rem] sm:px-6 lg:px-10">
           <Link to="/" className="rounded-xl">
             <Logo />
@@ -24,7 +24,7 @@ export function PublicLayout() {
               className={({ isActive }) =>
                 cx(
                   'hidden min-h-11 items-center rounded-xl px-3 text-base font-semibold transition-colors md:flex',
-                  isActive ? 'text-forest-800' : 'text-ink-700 hover:bg-cream-200 hover:text-ink-900',
+                  isActive ? 'text-brand-800' : 'text-ink-700 hover:bg-mist-200 hover:text-ink-900',
                 )
               }
             >
@@ -59,13 +59,13 @@ export function PublicLayout() {
 
 function Footer() {
   return (
-    <footer className="mt-16 bg-forest-900 text-forest-100">
+    <footer className="mt-16 bg-brand-900 text-brand-100">
       <div className="mx-auto grid max-w-page gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:px-10 lg:grid-cols-4">
         <div className="lg:col-span-2">
-          <span className="inline-flex rounded-2xl bg-cream-50 px-3 py-2">
+          <span className="inline-flex rounded-2xl bg-mist-50 px-3 py-2">
             <Logo />
           </span>
-          <p className="mt-4 max-w-sm text-base text-forest-100/85">
+          <p className="mt-4 max-w-sm text-base text-brand-100/85">
             A free, community-run way to give unused clothes and household things to people who need them, through verified
             organizations near you.
           </p>
@@ -87,7 +87,7 @@ function Footer() {
         </div>
       </div>
       <div className="border-t border-white/10">
-        <p className="mx-auto max-w-page px-4 py-5 text-sm text-forest-100/70 sm:px-6 lg:px-10">
+        <p className="mx-auto max-w-page px-4 py-5 text-sm text-brand-100/70 sm:px-6 lg:px-10">
           No payments, no fundraising, no resale. Just neighbours helping neighbours.
         </p>
       </div>

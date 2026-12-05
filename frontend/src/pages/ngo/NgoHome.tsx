@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { useAuth } from '../../auth/AuthContext';
 import { PinIcon } from '../../components/icons';
 import { EmptyDonationsArt } from '../../components/illustrations';
-import { PageHeader } from '../../components/PageHeader';
+import { WelcomeBanner } from '../../components/WelcomeBanner';
 import { SetupNudge } from '../../components/SetupNudge';
 import { Alert, ButtonLink, Card, EmptyState, SkeletonCard, StatusBadge } from '../../components/ui';
 import { useFetch } from '../../hooks/useFetch';
@@ -20,7 +20,7 @@ export function NgoHome() {
 
   return (
     <>
-      <PageHeader eyebrow="Namaste," title={`${user?.name.split(' ')[0] ?? 'Friend'} 👋`} description="Manage your organization and the donations coming your way." />
+      <WelcomeBanner eyebrow="Namaste," title={user?.name.split(' ')[0] ?? 'Friend'} description="Manage your organization and the donations coming your way." />
       {loading ? (
         <SkeletonCard lines={3} />
       ) : error ? (
@@ -44,13 +44,13 @@ export function NgoHome() {
               {org.categories.length > 0 && (
                 <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="You accept">
                   {org.categories.map((c) => (
-                    <li key={c.id} className="rounded-full bg-cream-200 px-3 py-1 text-sm text-ink-700">
+                    <li key={c.id} className="rounded-full bg-mist-200 px-3 py-1 text-sm text-ink-700">
                       {c.name}
                     </li>
                   ))}
                 </ul>
               )}
-              <div className="mt-5 flex flex-wrap gap-2 border-t border-cream-300/70 pt-4">
+              <div className="mt-5 flex flex-wrap gap-2 border-t border-mist-300/70 pt-4">
                 <ButtonLink to="/ngo/onboarding" variant="secondary" size="sm">
                   Edit profile
                 </ButtonLink>
@@ -63,7 +63,7 @@ export function NgoHome() {
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <h2 className="font-display text-2xl font-semibold">New donation requests</h2>
             {org && (
-              <Link to="/ngo/requests" className="font-semibold text-forest-700 underline underline-offset-4">
+              <Link to="/ngo/requests" className="font-semibold text-brand-700 underline underline-offset-4">
                 All requests
               </Link>
             )}

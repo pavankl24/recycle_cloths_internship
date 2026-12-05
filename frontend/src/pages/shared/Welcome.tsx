@@ -73,7 +73,7 @@ function WelcomeSteps({ steps, finish }: { steps: { id: StepId; label: string }[
             </StepBlock>
           )}
         </div>
-        <div className="mt-8 flex flex-col-reverse gap-2 border-t border-cream-300/70 pt-5 sm:flex-row sm:justify-between">
+        <div className="mt-8 flex flex-col-reverse gap-2 border-t border-mist-300/70 pt-5 sm:flex-row sm:justify-between">
           <Button variant="quiet" onClick={finish}>
             Skip setup
           </Button>
@@ -90,7 +90,7 @@ function StepBlock({ icon, title, text, children }: { icon: ReactNode; title: st
   return (
     <section aria-label={title}>
       <div className="flex items-start gap-4">
-        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-forest-50 text-forest-700 ring-1 ring-forest-100">{icon}</span>
+        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-700 ring-1 ring-brand-100">{icon}</span>
         <div>
           <h2 className="font-display text-2xl font-semibold">{title}</h2>
           <p className="mt-1 text-base text-ink-700">{text}</p>
