@@ -31,9 +31,9 @@ changed, and what was **not** measured.
 | KPI breakdowns (`GET /admin/kpis/breakdowns`) | 507 ms | **151 ms** |
 | Donation monitor (`GET /admin/donations`) | 107 ms | **57 ms** |
 | Every donor/NGO/public read path | 0.4–12 ms | unchanged (already fast) |
-| Main JavaScript bundle | 504 KB (147 KB gzip) | **356 KB (110 KB gzip)**; 430 KB (139 KB gzip) since the 5 December UI refresh added GSAP |
+| Main JavaScript bundle | 504 KB (147 KB gzip) | **356 KB (110 KB gzip)**; 493 KB (162.5 KB gzip) since the 5 December refreshes added GSAP, ScrollTrigger and SplitText |
 | Third-party requests on page load | Google Fonts CSS + font files | **none** (self-hosted) |
-| Lighthouse mobile, landing / login / donor dashboard | 99 / 98 / 100 performance; landing accessibility 95 | **98 / 97 / 98** performance (final build); **99 / 100 / 100** after the 5 December UI refresh; **100** accessibility and best practices on all three |
+| Lighthouse mobile, landing / login / donor dashboard | 99 / 98 / 100 performance; landing accessibility 95 | **98 / 97 / 98** performance (final build); **96 / 100 / 100** after the 5 December "Ocean blue" refresh; **100** accessibility and best practices on all three |
 | Load test (local, 10 connections) | n/a | login 35 req/s, directory 111 req/s, create donation 62 req/s, 0 errors |
 
 ## Database: the heaviest queries
@@ -260,7 +260,26 @@ worth it at these scores.
 
 Results: `docs/perf/lighthouse-before.json`, `lighthouse-after.json`, `lighthouse-final.json`.
 
-### After the UI refresh (5 December 2026)
+### After the "Ocean blue" refresh (5 December 2026, later the same day)
+
+Bolder motion (ScrollTrigger, SplitText, the interactive hero scene, page transitions) and the
+minimal blue theme. Same method, new production build (`docs/perf/lighthouse-ocean.json`):
+
+| Page | Performance | Accessibility | Best practices | FCP | LCP | TBT | CLS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Landing | 96 | 100 | 100 | 0.8 s | 0.8 s | 240 ms | 0.003 |
+| Login | 100 | 100 | 100 | 0.8 s | 0.8 s | 3 ms | 0.024 |
+| Donor dashboard (signed in) | 100 | 100 | 100 | 0.6 s | 1.1 s | 87 ms | 0 |
+
+- Main bundle 493 KB (162.5 KB gzip): ScrollTrigger and SplitText are back (the local scroll
+  helper below was replaced, because effects tied to scroll position need ScrollTrigger).
+- The landing page's blocking time rose to 240 ms (SplitText measuring the headline, and many
+  tweens starting at once); still a 96.
+- The first run scored the dashboard's accessibility 96: SplitText had put an `aria-label` on a
+  plain `<span>`. The banner now gives screen readers a hidden plain copy and hides the animated
+  one; accessibility is back to 100.
+
+### After the first UI refresh (5 December 2026)
 
 The "warm, but modern" refresh (16px base size, Inter-only type, softer
 surfaces) moved all animation to GSAP (docs/DESIGN.md "Motion"). Measured the

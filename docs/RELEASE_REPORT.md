@@ -32,10 +32,10 @@ pushed); its steps were reproduced locally as above.
 
 | Asset | Size | Gzip |
 | --- | ---: | ---: |
-| Main JavaScript (React, React Router, GSAP, app shell, landing page) | 430 KB | 139 KB |
-| CSS | 68 KB | 12.2 KB |
+| Main JavaScript (React, React Router, GSAP + ScrollTrigger + SplitText, app shell, landing page) | 493 KB | 162.5 KB |
+| CSS | 79 KB | 13.4 KB |
 | 39 route chunks, largest `DonateWizard` | 1–23 KB each | ≤ 7.8 KB |
-| All JavaScript together | 650 KB | 223 KB |
+| All JavaScript together | 716 KB | 247 KB |
 | Fonts (Latin subset used by default: Inter) | 48 KB | woff2 |
 
 Before Phase 6 the main bundle was 504 KB (147 KB gzip) and the fonts came
@@ -103,7 +103,7 @@ Issues found and fixed while running these checks:
 
 | Area | Result | Source |
 | --- | --- | --- |
-| Lighthouse mobile (median of 3), landing / login / donor dashboard | performance 99 / 100 / 100 (after the 5 December UI refresh; 98 / 97 / 98 before), accessibility 100, best practices 100 | [PERFORMANCE.md](PERFORMANCE.md) |
+| Lighthouse mobile (median of 3), landing / login / donor dashboard | performance 96 / 100 / 100 (after the 5 December "Ocean blue" refresh; 98 / 97 / 98 before), accessibility 100, best practices 100 | [PERFORMANCE.md](PERFORMANCE.md) |
 | KPI cards on 20,000 donations | 766 → 193 ms | PERFORMANCE.md |
 | Load test, 10 connections, local | login 35 req/s, NGO directory 111 req/s, create donation 62 req/s, 0 errors | PERFORMANCE.md |
 | Security pass | sessions with revocation, lockout, encryption at rest, headers/CSP, CORS, PII-free logs, donor export/delete | [SECURITY.md](SECURITY.md) |

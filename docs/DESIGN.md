@@ -10,7 +10,58 @@ live in [`frontend/src/components/ui`](../frontend/src/components/ui); import th
 
 ---
 
-## Colour
+## Current look: "Ocean blue", minimal (5 December 2026)
+
+This section is the source of truth while the frontend keeps changing; where the older
+sections below disagree (cream/forest/terracotta names, sidebar, boxed cards), this wins.
+
+**Colour tokens** (`frontend/src/index.css`), renamed to say what they are:
+
+| Token | Was | Value | Use |
+| --- | --- | --- | --- |
+| `mist-50…400` | cream | `#ffffff` → `#b3c3de` | Page (white), filled inputs (`mist-100`), hover fills, hairlines |
+| `ink-900/700/500` | ink | `#0b1b3a` / `#2a3a57` / `#4a5874` | Navy text |
+| `brand-50…900` | forest | `#eef4ff` → `#172f7a`, primary `brand-700` `#1d4ed8` | Buttons, active nav, links, focus ring |
+| `aqua-50…700` | terracotta | `#ecfeff` → `#155e75` | Accent: eyebrows, accent buttons, callout lines |
+| `saffron`, `danger` | unchanged | | Warnings, errors |
+
+Plus `.ocean` (blue → indigo band), `.text-gradient` (one highlighted phrase), `.paper` (soft
+blue/indigo/cyan washes) and `--shadow-glow` (blue glow under primary actions). Every text pair
+was re-measured for WCAG AA: ink-900 on mist-100 15.88, ink-500 on mist-100 6.66, white on
+brand-700 6.70, brand-700 on mist-100 6.25, aqua-700 on mist-100 6.77, white on aqua-600 5.36.
+
+**Minimal surfaces, no boxes:** the page is white; `Card` has no background, border or shadow
+(clickable cards get a white lift on hover); `forest`/`accent` callouts and `Alert`s are a 4px
+coloured line on the left with a tint fading to the right; inputs are filled (`mist-100`, no
+border until focus); empty states have no frame. Scrollbars are hidden site-wide (pages still
+scroll with wheel, touch and keys) and sideways overflow is clipped.
+
+**Navigation:** no sidebar. Signed-in pages have one top bar: logo, the main links in a pill
+group (desktop, ≥1024px) with a blue pill that glides to the active link (GSAP), then the bell
+and user menu. Phones and tablets keep the four-item bottom tab bar.
+
+**Illustrations:** same drawings, recoloured from one palette (`illustrations/palette.tsx`):
+navy outlines, blues, rose hearts, amber sun. Logo, favicon and `theme-color` are `#1d4ed8`.
+
+**Motion** (all GSAP; `frontend/src/lib/motion.tsx`, core + ScrollTrigger + SplitText +
+`@gsap/react`; everything off under `prefers-reduced-motion`, hover effects only for a mouse):
+
+| Where | What |
+| --- | --- |
+| Landing hero | Headline words rise out of masks (SplitText), badge/buttons pop, gradient orbs drift and follow the pointer, the scene parallaxes on scroll |
+| Hero scene (`useHeroScene`, landing and home banners) | Box drops in, van drives in, sun rays turn, hearts bob. Click: hearts burst from the door or box, the van drives off and round, the sun spins up. Hover: door swings open, box wiggles, van edges forward, sun glows |
+| Donor / NGO home (`WelcomeBanner`) | Name types in letter by letter, the 👋 waves, plus the hero scene |
+| Landing sections | Impact counters flip up and count; steps fold up with a connecting line drawn by scroll; trust points slide in; organization cards rise and tilt in 3D under the pointer; the closing band grows to full size as it scrolls in |
+| Buttons on the landing page | Magnetic pull towards the pointer |
+| Every signed-in page | Sections rise in one after another on navigation |
+| Dialogs, drawer, popovers, toasts | Fade/slide in (drawer from the side or bottom) |
+| Quantity drum | Compact 3-row drum, gradient middle band that springs on each change |
+
+Rule learned the hard way: an element must not be driven by both an entrance tween and a hover
+`quickTo` (the entrance gets cut short, e.g. buttons stuck at 70% size). Entrances animate a
+wrapper; hover effects move the element inside it.
+
+## Colour (Phase 2 to 5 December 2026; superseded by the section above)
 
 | Token | Hex | Use |
 | --- | --- | --- |

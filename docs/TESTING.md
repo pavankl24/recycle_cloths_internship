@@ -21,7 +21,7 @@ What is tested, how to run it, and what is **not** covered.
 | Lint (oxlint, warnings are errors) | `npm run lint` | no findings |
 | Secret scan (tree + history) | `npm run check:secrets` | none (one reviewed allowlisted test value) |
 | API docs up to date | `npm run docs:api -- --check` | up to date |
-| Frontend production build | `npm run build` | builds; main JS 430 KB (139 KB gzip, includes GSAP) |
+| Frontend production build | `npm run build` | builds; main JS 493 KB (162.5 KB gzip, includes GSAP) |
 | Lighthouse (mobile), 3 pages | `node scripts/lighthouse.mjs` | performance 97–98, accessibility 100, best practices 100 (PERFORMANCE.md) |
 | Load test | `node scripts/load-test.mjs` | 0 errors (PERFORMANCE.md) |
 | Query plans | `npx tsx backend/scripts/perf-explain.ts` | PERFORMANCE.md |

@@ -1,0 +1,100 @@
+{
+  "label": "local",
+  "at": "2026-12-05T16:27:02.574Z",
+  "site": "http://localhost:8790",
+  "results": [
+    {
+      "page": "Landing",
+      "url": "http://localhost:8790/",
+      "finalUrl": "http://localhost:8790/",
+      "runs": 3,
+      "scores": {
+        "performance": 96,
+        "accessibility": 100,
+        "bestPractices": 100
+      },
+      "metrics": {
+        "fcpMs": 768,
+        "lcpMs": 768,
+        "tbtMs": 240,
+        "cls": 0.003,
+        "siMs": 1635
+      },
+      "failing": [
+        "total-blocking-time: Total Blocking Time (240 ms)",
+        "max-potential-fid: Max Potential First Input Delay (290 ms)",
+        "mainthread-work-breakdown: Minimize main-thread work (3.8 s)",
+        "unused-javascript: Reduce unused JavaScript (Est savings of 73 KiB)",
+        "forced-reflow-insight: Forced reflow",
+        "network-dependency-tree-insight: Network dependency tree",
+        "render-blocking-insight: Render-blocking requests (Est savings of 150 ms)"
+      ],
+      "environment": {
+        "lighthouse": "13.7.0",
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "formFactor": "mobile",
+        "throttling": "simulate"
+      }
+    },
+    {
+      "page": "Login",
+      "url": "http://localhost:8790/login",
+      "finalUrl": "http://localhost:8790/login",
+      "runs": 3,
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100
+      },
+      "metrics": {
+        "fcpMs": 766,
+        "lcpMs": 766,
+        "tbtMs": 3,
+        "cls": 0.024,
+        "siMs": 1416
+      },
+      "failing": [
+        "unused-javascript: Reduce unused JavaScript (Est savings of 89 KiB)",
+        "network-dependency-tree-insight: Network dependency tree",
+        "render-blocking-insight: Render-blocking requests (Est savings of 150 ms)"
+      ],
+      "environment": {
+        "lighthouse": "13.7.0",
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "formFactor": "mobile",
+        "throttling": "simulate"
+      }
+    },
+    {
+      "page": "Donor dashboard",
+      "url": "http://localhost:8790/donor",
+      "finalUrl": "http://localhost:8790/donor",
+      "runs": 3,
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100
+      },
+      "metrics": {
+        "fcpMs": 619,
+        "lcpMs": 1074,
+        "tbtMs": 87,
+        "cls": 0,
+        "siMs": 1322
+      },
+      "failing": [
+        "max-potential-fid: Max Potential First Input Delay (140 ms)",
+        "mainthread-work-breakdown: Minimize main-thread work (3.3 s)",
+        "forced-reflow-insight: Forced reflow",
+        "network-dependency-tree-insight: Network dependency tree",
+        "render-blocking-insight: Render-blocking requests"
+      ],
+      "environment": {
+        "lighthouse": "13.7.0",
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "formFactor": "mobile",
+        "throttling": "simulate"
+      }
+    }
+  ]
+}

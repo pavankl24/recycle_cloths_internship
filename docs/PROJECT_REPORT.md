@@ -290,8 +290,8 @@ system.
 | Admin KPI breakdowns | 507 ms | 151 ms |
 | Admin donation monitor | 107 ms | 57 ms |
 | Donor / NGO / public read paths | 0.4–12 ms | unchanged |
-| Main JavaScript bundle (gzip) | 147 KB | 110 KB (139 KB after GSAP was added in the UI refresh) |
-| Lighthouse mobile performance (landing / login / dashboard) | – | 98 / 97 / 98 (final build); 99 / 100 / 100 after the UI refresh |
+| Main JavaScript bundle (gzip) | 147 KB | 110 KB (162.5 KB after the GSAP animation refresh) |
+| Lighthouse mobile performance (landing / login / dashboard) | – | 98 / 97 / 98 (final build); 96 / 100 / 100 after the UI refresh |
 | Load test, 10 connections (login / directory / create donation) | – | 35 / 111 / 62 requests per second, 0 errors |
 
 The improvements came from two indexes on `status_history` and

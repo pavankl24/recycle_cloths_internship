@@ -394,4 +394,21 @@ step can be skipped. A dashboard card reminds users until the phone is verified,
 3. **All animation uses GSAP** (requested by the project owner), through `frontend/src/lib/motion.tsx`.
    Only GSAP core and `@gsap/react` are used; the scroll-in trigger is a small local helper
    instead of the ScrollTrigger plugin, to keep about 18 KB gzip off the first page. Reduced
-   motion turns every animation off.
+   motion turns every animation off. *(Superseded the same day by "Ocean blue" below.)*
+
+## Decisions ("Ocean blue" refresh, 5 December 2026)
+
+1. **Theme "Ocean blue"** (picked by the project owner after the first refresh looked too similar
+   to the old one). Palette tokens renamed to brand / aqua / mist so the names match the colours.
+2. **Minimal, box-free pages** (owner's request): no card borders or fills, callouts as a left
+   line, filled inputs, white page. See DESIGN.md "Current look".
+3. **No sidebar:** signed-in navigation moved into the top bar. (Built when "remove sidebar" was
+   first read as the dashboard menu; kept because the full-width pages suit the minimal look.)
+4. **Scrollbars hidden site-wide** (owner's request, "remove like this sidebars"); scrolling
+   itself is unchanged, and keyboard users still have Page Up/Down and Space.
+5. **Bolder GSAP motion with ScrollTrigger and SplitText.** The subtle first version was not
+   noticeable, so scroll-linked effects and split-text headlines are back; together with the
+   interactive scene this costs about 23 KB gzip more (main bundle 139 → 162.5 KB). Landing
+   Lighthouse performance 96, the others 100; accessibility 100 on all three.
+6. **README not updated** for these changes, at the owner's request, while the frontend is still
+   being reworked.
