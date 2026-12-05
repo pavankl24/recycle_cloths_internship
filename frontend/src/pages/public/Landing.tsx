@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { CheckIcon, ShieldIcon } from '../../components/icons';
 import { HeroIllustration, StepDelivered, StepListItems, StepSchedulePickup, TrustArt } from '../../components/illustrations';
 import { OrgCard } from '../../components/OrgCard';
 import { ButtonLink, Skeleton, SkeletonCard } from '../../components/ui';
 import { useFetch } from '../../hooks/useFetch';
-import { useCountUp, useDocumentTitle } from '../../hooks/useMisc';
+import { useDocumentTitle } from '../../hooks/useMisc';
+import { gsap, MOTION_OK, useCountUp, useGSAP, useReveal } from '../../lib/motion';
 import type { Page, PublicOrg } from '../../types';
 
 interface PublicStats {
@@ -29,10 +30,28 @@ export function Landing() {
 }
 
 function Hero() {
+  const scope = useRef<HTMLElement>(null);
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_OK, () => {
+        // Text lines rise in one after another, then the illustration settles and floats gently.
+        // Fades start at 1% opacity, not 0: browsers skip fully transparent text when timing
+        // Largest Contentful Paint, so a 0 start would report the hero as painted late.
+        gsap
+          .timeline()
+          .from('[data-hero-text] > *', { opacity: 0.01, y: 24, duration: 0.6, stagger: 0.09 })
+          .from('[data-hero-art]', { opacity: 0.01, scale: 0.94, y: 16, duration: 0.8 }, 0.15)
+          .to('[data-hero-art]', { y: -10, duration: 3, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+      });
+      return () => mm.revert();
+    },
+    { scope },
+  );
   return (
-    <section className="paper overflow-hidden">
+    <section ref={scope} className="paper overflow-hidden">
       <div className="mx-auto grid max-w-page items-center gap-10 px-4 pb-14 pt-10 sm:px-6 lg:px-10 sm:pt-14 lg:grid-cols-[1.05fr_1fr] lg:gap-6 lg:pb-20">
-        <div className="animate-slide-up">
+        <div data-hero-text>
           <p className="inline-flex items-center gap-2 rounded-full bg-cream-50 px-3.5 py-1.5 text-sm font-semibold text-forest-800 shadow-soft ring-1 ring-forest-100">
             {/* "Live" dot: a soft ripple; stays still when the visitor prefers reduced motion. */}
             <span className="relative flex size-2" aria-hidden>
@@ -41,7 +60,7 @@ function Hero() {
             </span>{' '}
             Free doorstep pickup · Verified NGOs only
           </p>
-          <h1 className="mt-5 text-4xl font-semibold leading-[1.08] sm:text-5xl lg:text-6xl">
+          <h1 className="mt-5 text-3xl font-semibold leading-[1.1] sm:text-4xl lg:text-5xl">
             Give your unused things a <em className="font-semibold text-forest-700 not-italic">second home</em>.
           </h1>
           <p className="mt-5 max-w-xl text-lg text-ink-700 sm:text-xl">
@@ -67,7 +86,7 @@ function Hero() {
             ))}
           </ul>
         </div>
-        <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
+        <div data-hero-art className="relative mx-auto w-full max-w-xl lg:max-w-none">
           <div className="absolute inset-6 -z-0 rounded-[2.5rem] bg-forest-100/60 blur-2xl" aria-hidden />
           <HeroIllustration className="relative h-auto w-full drop-shadow-sm" />
         </div>
@@ -125,15 +144,16 @@ function HowItWorks() {
     { art: <StepSchedulePickup />, title: 'Choose an NGO & a pickup time', text: 'Pick a verified organization near you and a time that suits you.' },
     { art: <StepDelivered />, title: 'They collect it from your door', text: 'The organization picks up your donation and gets it to people who need it.' },
   ];
+  const ref = useReveal<HTMLElement>();
   return (
-    <section id="how" aria-labelledby="how-title" className="mx-auto max-w-page scroll-mt-24 px-4 py-16 sm:px-6 lg:px-10 sm:py-20">
-      <p className="text-center text-base font-semibold uppercase tracking-wider text-terracotta-700">How it works</p>
-      <h2 id="how-title" className="mt-2 text-center text-3xl font-semibold sm:text-4xl">
+    <section ref={ref} id="how" aria-labelledby="how-title" className="mx-auto max-w-page scroll-mt-24 px-4 py-16 sm:px-6 lg:px-10 sm:py-20">
+      <p data-reveal className="text-center text-base font-semibold uppercase tracking-wider text-terracotta-700">How it works</p>
+      <h2 data-reveal id="how-title" className="mt-2 text-center text-2xl font-semibold sm:text-3xl">
         Three simple steps
       </h2>
       <ol className="mt-10 grid gap-6 md:grid-cols-3">
         {steps.map((s, i) => (
-          <li key={s.title} className="rounded-3xl bg-cream-50 p-6 shadow-soft ring-1 ring-cream-300/70">
+          <li data-reveal key={s.title} className="rounded-3xl bg-cream-50 p-6 shadow-soft ring-1 ring-cream-300/70">
             <div className="rounded-2xl bg-cream-100 p-2">{s.art}</div>
             <p className="mt-5 flex items-center gap-3">
               <span className="grid size-9 shrink-0 place-items-center rounded-full bg-terracotta-600 font-display text-lg font-semibold text-white">
@@ -155,20 +175,21 @@ function Trust() {
     { title: 'A person reviews every profile', text: 'Our team reads the details and documents before an organization appears to donors.' },
     { title: 'Ongoing accountability', text: 'If something changes or doesn’t look right, verification is paused until it is fixed.' },
   ];
+  const ref = useReveal<HTMLElement>();
   return (
-    <section id="trust" aria-labelledby="trust-title" className="scroll-mt-24 bg-cream-200/60">
+    <section ref={ref} id="trust" aria-labelledby="trust-title" className="scroll-mt-24 bg-cream-200/60">
       <div className="mx-auto grid max-w-page items-center gap-10 px-4 py-16 sm:px-6 lg:px-10 lg:grid-cols-2 lg:py-20">
-        <div className="mx-auto w-full max-w-md lg:order-2">
+        <div data-reveal className="mx-auto w-full max-w-md lg:order-2">
           <TrustArt />
         </div>
         <div>
           <p className="text-base font-semibold uppercase tracking-wider text-terracotta-700">Why you can trust it</p>
-          <h2 id="trust-title" className="mt-2 text-3xl font-semibold sm:text-4xl">
+          <h2 data-reveal id="trust-title" className="mt-2 text-2xl font-semibold sm:text-3xl">
             Only verified organizations can receive donations
           </h2>
           <ul className="mt-8 space-y-5">
             {points.map((p) => (
-              <li key={p.title} className="flex gap-4">
+              <li data-reveal key={p.title} className="flex gap-4">
                 <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-forest-700 text-white">
                   <ShieldIcon />
                 </span>
@@ -190,13 +211,14 @@ function Trust() {
 
 function FeaturedOrgs() {
   const { data, loading, error } = useFetch<Page<PublicOrg>>('/organizations?pageSize=3');
+  const ref = useReveal<HTMLElement>([loading], '[data-reveal], [data-reveal-grid] > *');
   if (error || (!loading && !data?.items.length)) return null;
   return (
-    <section aria-labelledby="featured-title" className="mx-auto max-w-page px-4 py-16 sm:px-6 lg:px-10 sm:py-20">
+    <section ref={ref} aria-labelledby="featured-title" className="mx-auto max-w-page px-4 py-16 sm:px-6 lg:px-10 sm:py-20">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-base font-semibold uppercase tracking-wider text-terracotta-700">Near you</p>
-          <h2 id="featured-title" className="mt-2 text-3xl font-semibold sm:text-4xl">
+          <h2 id="featured-title" className="mt-2 text-2xl font-semibold sm:text-3xl">
             Organizations ready to receive
           </h2>
         </div>
@@ -204,7 +226,7 @@ function FeaturedOrgs() {
           See all →
         </ButtonLink>
       </div>
-      <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div data-reveal-grid className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {loading ? [0, 1, 2].map((i) => <SkeletonCard key={i} lines={4} />) : data!.items.map((o) => <OrgCard key={o.id} org={o} />)}
       </div>
     </section>
@@ -212,12 +234,13 @@ function FeaturedOrgs() {
 }
 
 function FinalCta() {
+  const ref = useReveal<HTMLElement>();
   return (
-    <section className="mx-auto max-w-page px-4 sm:px-6 lg:px-10">
-      <div className="relative overflow-hidden rounded-[2rem] bg-terracotta-600 px-6 py-12 text-center sm:px-12 sm:py-16">
+    <section ref={ref} className="mx-auto max-w-page px-4 sm:px-6 lg:px-10">
+      <div data-reveal className="relative overflow-hidden rounded-[2rem] bg-terracotta-600 px-6 py-12 text-center sm:px-12 sm:py-16">
         <div className="absolute -right-16 -top-16 size-64 rounded-full bg-saffron-400/30" aria-hidden />
         <div className="absolute -bottom-24 -left-10 size-72 rounded-full bg-terracotta-700/40" aria-hidden />
-        <h2 className="relative text-3xl font-semibold text-white sm:text-4xl">That cupboard full of “someday” could help someone today.</h2>
+        <h2 className="relative text-2xl font-semibold text-white sm:text-3xl">That cupboard full of “someday” could help someone today.</h2>
         <p className="relative mx-auto mt-4 max-w-xl text-lg text-white">It takes about two minutes to sign up. Pickup is free.</p>
         <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">
           <ButtonLink to="/register?role=donor" size="lg" className="!bg-cream-50 !text-terracotta-700 hover:!bg-white">

@@ -8,6 +8,7 @@ import { PhoneVerify } from '../../components/PhoneVerify';
 import { Alert, Button, Card, Stepper, useToast } from '../../components/ui';
 import { useDocumentTitle } from '../../hooks/useMisc';
 import { api, ApiError } from '../../lib/api';
+import { useEnter } from '../../lib/motion';
 import { notifyPermission } from '../../lib/browserNotify';
 import { GeoError, locateAddress } from '../../lib/geo';
 import { homePath, type AddressInput } from '../../types';
@@ -43,6 +44,7 @@ function WelcomeSteps({ steps, finish }: { steps: { id: StepId; label: string }[
   const { user } = useAuth();
   const [i, setI] = useState(() => (user?.phoneVerified ? 1 : 0));
   const step = steps[Math.min(i, steps.length - 1)]!;
+  const stepRef = useEnter<HTMLDivElement>({ x: 16, y: 0 }, [step.id]);
   const advance = () => (i >= steps.length - 1 ? finish() : setI(i + 1));
 
   return (
@@ -54,7 +56,7 @@ function WelcomeSteps({ steps, finish }: { steps: { id: StepId; label: string }[
       />
       <Card padding="lg">
         <Stepper steps={steps} current={Math.min(i, steps.length - 1)} onStepClick={setI} />
-        <div className="mt-8 animate-fade-in" key={step.id}>
+        <div ref={stepRef} className="mt-8" key={step.id}>
           {step.id === 'phone' && (
             <StepBlock icon={<PhoneIcon />} title="Verify your mobile number" text="Organizations call this number to coordinate pickups, so we confirm it belongs to you.">
               <PhoneVerify onVerified={advance} />

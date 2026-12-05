@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { animateDialogOpen } from '../../lib/motion';
 import { cx } from './cx';
 
 /**
@@ -21,12 +22,18 @@ export interface ModalProps {
 
 const widths = { sm: 'sm:max-w-md', md: 'sm:max-w-lg', lg: 'sm:max-w-2xl' };
 
-export function useDialog(open: boolean) {
+/** Opens/closes the native dialog; `enter` says where the open animation starts from. */
+export function useDialog(open: boolean, enter: () => gsap.TweenVars = () => ({ y: 16, scale: 0.98 })) {
   const ref = useRef<HTMLDialogElement>(null);
+  const enterRef = useRef(enter);
+  enterRef.current = enter;
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
+    if (open && !d.open) {
+      d.showModal();
+      animateDialogOpen(d, enterRef.current());
+    }
     if (!open && d.open) d.close();
   }, [open]);
   return ref;
@@ -54,7 +61,6 @@ export function Modal({ open, onClose, title, description, children, footer, siz
       className={cx(
         // m-auto restores the native <dialog> centring that Tailwind's reset removes.
         'm-auto w-[calc(100%-1.5rem)] max-w-none rounded-2xl bg-cream-50 p-0 text-ink-900 shadow-lift',
-        'open:animate-slide-up',
         widths[size],
       )}
     >

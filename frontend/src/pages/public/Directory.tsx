@@ -68,7 +68,7 @@ export function Directory() {
   return (
     <div className="mx-auto max-w-page px-4 py-10 sm:px-6 lg:px-10 sm:py-14">
       <header className="max-w-2xl">
-        <h1 className="text-4xl font-semibold sm:text-5xl">Find a verified organization</h1>
+        <h1 className="text-3xl font-semibold sm:text-4xl">Find a verified organization</h1>
         <p className="mt-3 text-lg text-ink-700">
           Every organization listed here has been checked by our team. Search by city or by what you’d like to give.
         </p>

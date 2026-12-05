@@ -1,4 +1,4 @@
-import type { HTMLAttributes, ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { cx } from './cx';
 
 type Tone = 'default' | 'muted' | 'forest' | 'accent';
@@ -10,7 +10,7 @@ const tones: Record<Tone, string> = {
   accent: 'bg-terracotta-50 ring-1 ring-terracotta-100',
 };
 
-interface CardProps extends HTMLAttributes<HTMLDivElement> {
+interface CardProps extends ComponentProps<'div'> {
   tone?: Tone;
   padding?: 'none' | 'sm' | 'md' | 'lg';
   /** Adds a gentle lift on hover (for clickable cards). */

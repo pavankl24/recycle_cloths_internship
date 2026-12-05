@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Enter } from '../../lib/motion';
 import { cx } from './cx';
 
 type ToastTone = 'success' | 'error' | 'info';
@@ -86,11 +87,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         )}
       >
         {items.map((t) => (
-          <div
+          <Enter
             key={t.id}
+            from={{ y: 20, scale: 0.96 }}
             role={t.tone === 'error' ? 'alert' : 'status'}
             className={cx(
-              'pointer-events-auto flex w-full max-w-md animate-slide-up items-start gap-3 rounded-2xl px-4 py-3 shadow-lift',
+              'pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl px-4 py-3 shadow-lift',
               toneClass[t.tone],
             )}
           >
@@ -108,7 +110,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 <path d="M5.3 5.3a1 1 0 0 1 1.4 0L10 8.6l3.3-3.3a1 1 0 1 1 1.4 1.4L11.4 10l3.3 3.3a1 1 0 0 1-1.4 1.4L10 11.4l-3.3 3.3a1 1 0 0 1-1.4-1.4L8.6 10 5.3 6.7a1 1 0 0 1 0-1.4Z" />
               </svg>
             </button>
-          </div>
+          </Enter>
         ))}
       </div>
     </ToastContext.Provider>

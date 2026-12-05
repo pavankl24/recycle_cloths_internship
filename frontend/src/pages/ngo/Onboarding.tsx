@@ -18,6 +18,7 @@ import {
 import { useFetch } from '../../hooks/useFetch';
 import { formatPhone, timeAgo, useDocumentTitle } from '../../hooks/useMisc';
 import { api, ApiError } from '../../lib/api';
+import { useEnter } from '../../lib/motion';
 import * as v from '../../lib/validators';
 import { orgTypeLabel, type CategoryNode, type OrganizationInput, type OrgType, type PrivateOrg } from '../../types';
 import { LocateButton } from '../../components/LocateButton';
@@ -110,6 +111,7 @@ export function Onboarding() {
   const draftKey = `dr.ngoDraft.${user?.id}`;
   const [form, setForm] = useState<OrganizationInput | null>(null);
   const [step, setStep] = useState(0);
+  const stepRef = useEnter<HTMLDivElement>({ x: 16, y: 0 }, [step]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [restored, setRestored] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -272,7 +274,7 @@ export function Onboarding() {
 
       <Card padding="lg">
         <Stepper steps={STEPS} current={step} onStepClick={goTo} />
-        <div className="mt-8 animate-fade-in" key={step}>
+        <div ref={stepRef} className="mt-8" key={step}>
           {step === 0 && (
             <StepSection title="About your organization">
               <fieldset>

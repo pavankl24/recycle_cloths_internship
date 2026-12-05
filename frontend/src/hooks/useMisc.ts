@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 /** Returns `value` after it has stopped changing for `ms` (for search boxes). */
 export function useDebounced<T>(value: T, ms = 300): T {
@@ -8,49 +8,6 @@ export function useDebounced<T>(value: T, ms = 300): T {
     return () => window.clearTimeout(t);
   }, [value, ms]);
   return v;
-}
-
-export const prefersReducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-/**
- * Counts from 0 to `target` once the element scrolls into view (ease-out).
- * Jumps straight to the number when the user prefers reduced motion.
- */
-export function useCountUp<E extends HTMLElement = HTMLElement>(target: number | null, durationMs = 1400) {
-  const ref = useRef<E | null>(null);
-  const [value, setValue] = useState(0);
-
-  useEffect(() => {
-    if (target === null) return;
-    const el = ref.current;
-    if (prefersReducedMotion() || !el || !('IntersectionObserver' in window)) {
-      setValue(target);
-      return;
-    }
-    let raf = 0;
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((e) => e.isIntersecting)) return;
-        io.disconnect();
-        const start = performance.now();
-        const tick = (now: number) => {
-          const t = Math.min(1, (now - start) / durationMs);
-          setValue(Math.round(target * (1 - Math.pow(1 - t, 3))));
-          if (t < 1) raf = requestAnimationFrame(tick);
-        };
-        raf = requestAnimationFrame(tick);
-      },
-      { threshold: 0.4 },
-    );
-    io.observe(el);
-    return () => {
-      io.disconnect();
-      cancelAnimationFrame(raf);
-    };
-  }, [target, durationMs]);
-
-  return { ref, value };
 }
 
 /** Sets document.title as "<title> · Donate & Reuse". */

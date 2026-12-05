@@ -23,7 +23,8 @@ export function Drawer({
   footer?: ReactNode;
   width?: 'md' | 'lg';
 }) {
-  const ref = useDialog(open);
+  // Bottom sheet rises on phones; side panel slides in from the right on tablet+.
+  const ref = useDialog(open, () => (window.matchMedia('(min-width: 48rem)').matches ? { x: '100%' } : { y: '100%' }));
   const titleId = useId();
 
   return (
@@ -42,9 +43,9 @@ export function Drawer({
       className={cx(
         'max-w-none bg-cream-50 p-0 text-ink-900 shadow-lift',
         // Phone: bottom sheet
-        'mb-0 mt-auto max-h-[92dvh] w-full rounded-t-3xl open:animate-slide-up',
+        'mb-0 mt-auto max-h-[92dvh] w-full rounded-t-3xl',
         // Tablet+: right-hand panel
-        'md:my-0 md:ml-auto md:mr-0 md:h-dvh md:max-h-dvh md:rounded-none md:rounded-l-3xl md:open:animate-slide-in-right',
+        'md:my-0 md:ml-auto md:mr-0 md:h-dvh md:max-h-dvh md:rounded-none md:rounded-l-3xl',
         width === 'lg' ? 'md:w-[min(46rem,92vw)]' : 'md:w-[min(34rem,92vw)]',
       )}
     >

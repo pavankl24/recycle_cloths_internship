@@ -42,7 +42,7 @@ export function OrganizationDetail() {
                   <ShieldIcon size={16} /> Verified{org.verifiedAt && ` · ${formatDate(org.verifiedAt)}`}
                 </Badge>
               </div>
-              <h1 className="mt-3 text-4xl font-semibold sm:text-5xl">{org.name}</h1>
+              <h1 className="mt-3 text-3xl font-semibold sm:text-4xl">{org.name}</h1>
               <p className="mt-2 flex items-center gap-2 text-lg text-ink-700">
                 <PinIcon /> {org.city}
               </p>

@@ -5,6 +5,7 @@ import { StepDelivered, StepListItems } from '../../components/illustrations';
 import { Alert, Button, Card, Input, PasswordInput, cx } from '../../components/ui';
 import { useDocumentTitle } from '../../hooks/useMisc';
 import { ApiError } from '../../lib/api';
+import { useEnter } from '../../lib/motion';
 import { useFocusFirstError } from '../../lib/useFocusFirstError';
 import * as v from '../../lib/validators';
 
@@ -29,7 +30,7 @@ export function Register() {
   return (
     <div className="paper">
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
-        <h1 className="text-center text-4xl font-semibold">Create your free account</h1>
+        <h1 className="text-center text-3xl font-semibold">Create your free account</h1>
         <p className="mt-2 text-center text-lg text-ink-700">
           {role ? 'Just a few details and you’re in.' : 'First, tell us how you’d like to take part.'}
         </p>
@@ -67,6 +68,7 @@ export function Register() {
 }
 
 function RegisterForm({ role, onChangeRole }: { role: ChosenRole; onChangeRole: () => void }) {
+  const enterRef = useEnter<HTMLDivElement>({ y: 20 });
   const { register } = useAuth();
   // Where to continue after sign-up (only same-site paths, e.g. an organization page).
   const from = (useLocation().state as { from?: string } | null)?.from;
@@ -122,7 +124,7 @@ function RegisterForm({ role, onChangeRole }: { role: ChosenRole; onChangeRole: 
   }
 
   return (
-    <Card className="mx-auto mt-8 max-w-xl animate-slide-up" padding="lg">
+    <Card ref={enterRef} className="mx-auto mt-8 max-w-xl" padding="lg">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-forest-50 px-4 py-2.5 ring-1 ring-forest-100">
         <span className="font-semibold text-forest-800">{isNgo ? 'Organization account' : 'Donor account'}</span>
         <Button variant="ghost" size="sm" onClick={onChangeRole}>

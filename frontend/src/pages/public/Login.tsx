@@ -5,10 +5,12 @@ import { StepDelivered } from '../../components/illustrations';
 import { Alert, Button, Card, Input, PasswordInput } from '../../components/ui';
 import { useDocumentTitle } from '../../hooks/useMisc';
 import { ApiError } from '../../lib/api';
+import { useEnter } from '../../lib/motion';
 import { useFocusFirstError } from '../../lib/useFocusFirstError';
 import { homePath } from '../../types';
 
 export function Login() {
+  const enterRef = useEnter<HTMLDivElement>({ y: 20 });
   useDocumentTitle('Log in');
   const { login } = useAuth();
   const location = useLocation();
@@ -44,8 +46,8 @@ export function Login() {
   return (
     <div className="paper">
       <div className="mx-auto grid max-w-page items-center gap-10 px-4 py-10 sm:px-6 lg:px-10 sm:py-16 lg:grid-cols-2">
-        <div className="mx-auto w-full max-w-md animate-slide-up">
-          <h1 className="text-4xl font-semibold">Welcome back</h1>
+        <div ref={enterRef} className="mx-auto w-full max-w-md">
+          <h1 className="text-3xl font-semibold">Welcome back</h1>
           <p className="mt-2 text-lg text-ink-700">Log in to manage your donations and pickups.</p>
           {state?.expired && (
             <Alert tone="info" className="mt-5">

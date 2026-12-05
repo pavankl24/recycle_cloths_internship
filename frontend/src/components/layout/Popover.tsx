@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEnter } from '../../lib/motion';
 import { cx } from '../ui';
 
 /**
@@ -18,6 +19,7 @@ export function Popover({
   panelClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const panelRef = useEnter<HTMLDivElement>({ y: -6, scale: 0.97, duration: 0.2 }, [open]);
   const wrap = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const id = useId();
@@ -60,9 +62,10 @@ export function Popover({
       </button>
       {open && (
         <div
+          ref={panelRef}
           id={id}
           className={cx(
-            'absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[min(22rem,calc(100vw-1.5rem))] origin-top-right animate-slide-up',
+            'absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[min(22rem,calc(100vw-1.5rem))] origin-top-right',
             'overflow-hidden rounded-2xl bg-cream-50 shadow-lift ring-1 ring-cream-300/80',
             panelClassName,
           )}

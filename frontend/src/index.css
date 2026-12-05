@@ -2,22 +2,22 @@
 
 /*
  * Design tokens: see docs/DESIGN.md for the full rationale and contrast checks.
- * Warm cream surfaces, deep forest green for primary actions, terracotta and
- * saffron accents. Text colours are chosen to pass WCAG AA on every surface.
+ * Warm but modern: soft cream page, white cards, forest green for primary
+ * actions, terracotta and saffron accents, sans-serif type throughout. Text colours are chosen to pass WCAG AA on every surface.
  */
 @theme {
   /* Page width: one value for every layout (header, main, footer, sections). */
   --container-page: 90rem;
 
   --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
-  --font-display: 'Fraunces Variable', 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-display: var(--font-sans);
 
   /* Surfaces */
-  --color-cream-50: #fffdf8;
-  --color-cream-100: #fbf6ec;
-  --color-cream-200: #f4ecdd;
-  --color-cream-300: #e8dcc6;
-  --color-cream-400: #d6c6a8;
+  --color-cream-50: #ffffff;
+  --color-cream-100: #fdfbf7;
+  --color-cream-200: #f6f1e8;
+  --color-cream-300: #ebe3d4;
+  --color-cream-400: #d9ccb4;
 
   /* Text */
   --color-ink-900: #1c2621;
@@ -66,23 +66,8 @@
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --animate-fade-in: fade-in 200ms var(--ease-out-soft);
-  --animate-slide-up: slide-up 220ms var(--ease-out-soft);
-  --animate-slide-in-right: slide-in-right 240ms var(--ease-out-soft);
   --animate-shimmer: shimmer 1.4s ease-in-out infinite;
 
-  @keyframes fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-  @keyframes slide-up {
-    from { opacity: 0; transform: translateY(12px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  @keyframes slide-in-right {
-    from { opacity: 0; transform: translateX(24px); }
-    to { opacity: 1; transform: translateX(0); }
-  }
   @keyframes shimmer {
     0% { background-position: -200% 0; }
     100% { background-position: 200% 0; }
@@ -91,7 +76,7 @@
 
 @layer base {
   html {
-    font-size: 112.5%; /* 18px base: easier reading for older users */
+    font-size: 100%; /* 16px base (browser default) */
     -webkit-text-size-adjust: 100%;
   }
 
@@ -103,8 +88,8 @@
 
   h1, h2, h3, h4 {
     @apply font-display text-ink-900;
-    line-height: 1.15;
-    letter-spacing: -0.01em;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
     text-wrap: balance;
   }
 
@@ -143,16 +128,16 @@
 @layer components {
   /* Page title block used by app pages. */
   .page-title {
-    @apply font-display text-3xl font-semibold sm:text-4xl;
+    @apply font-display text-2xl font-semibold sm:text-3xl;
   }
 
   /* Subtle paper texture for hero/feature bands (pure CSS, no image). */
   .paper {
     background-color: var(--color-cream-100);
     background-image:
-      radial-gradient(circle at 12% 18%, rgb(241 180 67 / 0.14) 0, transparent 38%),
-      radial-gradient(circle at 88% 8%, rgb(45 124 97 / 0.12) 0, transparent 42%),
-      radial-gradient(circle at 70% 92%, rgb(208 104 63 / 0.10) 0, transparent 40%);
+      radial-gradient(circle at 12% 18%, rgb(241 180 67 / 0.08) 0, transparent 38%),
+      radial-gradient(circle at 88% 8%, rgb(45 124 97 / 0.07) 0, transparent 42%),
+      radial-gradient(circle at 70% 92%, rgb(208 104 63 / 0.06) 0, transparent 40%);
   }
 }
 
