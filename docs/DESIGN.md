@@ -14,10 +14,10 @@ live in [`frontend/src/components/ui`](../frontend/src/components/ui); import th
 
 | Token | Hex | Use |
 | --- | --- | --- |
-| `cream-50` | `#fffdf8` | Cards, inputs, dialogs (surface) |
-| `cream-100` | `#fbf6ec` | Page background |
-| `cream-200` | `#f4ecdd` | Subtle fills, chips, table headers |
-| `cream-300` | `#e8dcc6` | Borders and dividers |
+| `cream-50` | `#ffffff` | Cards, inputs, dialogs (surface) |
+| `cream-100` | `#fdfbf7` | Page background |
+| `cream-200` | `#f6f1e8` | Subtle fills, chips, table headers |
+| `cream-300` | `#ebe3d4` | Borders and dividers |
 | `ink-900` | `#1c2621` | Main text |
 | `ink-700` | `#3a4740` | Secondary text |
 | `ink-500` | `#57645d` | Hints, metadata |
@@ -34,16 +34,16 @@ radial "paper" washes (`.paper`), not stock imagery.
 
 | Pair | Ratio |
 | --- | --- |
-| ink-900 on cream-100 | 14.46 |
-| ink-700 on cream-100 | 9.05 |
-| ink-500 on cream-100 / cream-50 | 5.76 / 6.10 |
+| ink-900 on cream-100 | 15.07 |
+| ink-700 on cream-100 | 9.43 |
+| ink-500 on cream-100 / cream-50 | 6.00 / 6.20 |
 | white on forest-700 (primary button) | 8.58 |
-| forest-700 on cream-100 (links) | 7.96 |
+| forest-700 on cream-100 (links) | 8.30 |
 | forest-800 on forest-50 (success badge) | 9.94 |
-| terracotta-600 on cream-100 (eyebrow text) | 4.60 |
+| terracotta-600 on cream-100 (eyebrow text) | 4.79 |
 | white on terracotta-600 (accent button, CTA band) | 4.95 |
 | saffron-700 on saffron-50 (warning badge) | 6.26 |
-| danger-600 on cream-50 (field errors) | 6.43 |
+| danger-600 on cream-50 (field errors) | 6.54 |
 | white on danger-600 (danger button) | 6.54 |
 | forest-100 on forest-800 (impact strip) | 8.77 |
 
@@ -54,23 +54,23 @@ Every text pair is ≥ 4.5:1. Status is never shown by colour alone: badges alwa
 
 ## Typography
 
-- **Headings:** [Fraunces](https://fonts.google.com/specimen/Fraunces) (variable serif, 500–700),
-  for warmth and character.
-- **Body and UI:** [Inter](https://fonts.google.com/specimen/Inter) (400–700).
-- Both are **self-hosted** (Phase 6) from the `@fontsource-variable` packages, weight axis only,
-  imported in `frontend/src/main.tsx`, with `font-display: swap` and system-font fallbacks. No
-  request goes to Google. (The Phase 2 design used Fraunces' optical-size axis at 72; the
-  weight-only files drop it to save about 30 KB.)
-- **Base size is 18px** (`html { font-size: 112.5% }`) with 1.6 line height, deliberately larger
-  than usual for older users.
+- **One family:** [Inter](https://fonts.google.com/specimen/Inter) (400–700) for headings, body
+  and UI. Headings are semibold with slightly tight tracking (-0.02em). (Until December 2026
+  headings used the Fraunces serif; the "warm, but modern" refresh dropped it, which also saves a
+  37 KB font file.)
+- Inter is **self-hosted** from `@fontsource-variable/inter` (weight axis only), imported in
+  `frontend/src/main.tsx`, with `font-display: swap` and system-font fallbacks. No request goes
+  to Google. `--font-display` still exists and points at Inter, so heading classes keep working.
+- **Base size is 16px** (the browser default) with 1.6 line height. (It was 18px until the
+  December 2026 refresh, which made every page look oversized on laptops.)
 
 | Role | Class |
 | --- | --- |
-| Hero | `text-4xl sm:text-5xl lg:text-6xl font-display` |
-| Page title | `.page-title` (`text-3xl sm:text-4xl`) |
+| Hero | `text-3xl sm:text-4xl lg:text-5xl font-display` |
+| Page title | `.page-title` (`text-2xl sm:text-3xl`) |
 | Section | `text-2xl font-display` |
 | Card title | `text-xl font-display` |
-| Body | `text-base` (18px), lead copy `text-lg` |
+| Body | `text-base` (16px), lead copy `text-lg` |
 | Meta / hints | `text-sm text-ink-500` |
 
 ---
@@ -88,12 +88,27 @@ Every text pair is ≥ 4.5:1. Status is never shown by colour alone: badges alwa
 
 ## Motion
 
-- Transitions run 150–250 ms with `ease-out` or `--ease-out-soft`: `animate-fade-in`,
-  `animate-slide-up` (dialogs, toasts), `animate-slide-in-right` (drawer) and `animate-shimmer`
-  (skeletons).
-- Impact counters count up once when scrolled into view.
-- `prefers-reduced-motion: reduce` turns off all animation and makes the counters jump straight to
-  their final value.
+All motion uses **GSAP** (`gsap` 3.15 with ScrollTrigger, plus the `useGSAP` hook from
+`@gsap/react`), through one module, `frontend/src/lib/motion.tsx`:
+
+| Where | What | Helper |
+| --- | --- | --- |
+| Landing hero | Text lines rise in one after another; the illustration settles, then floats gently | `useGSAP` timeline |
+| Landing sections | Headings and cards fade up in staggered batches the first time they scroll into view | `useReveal` |
+| Impact strip | Counters count up once when scrolled into view | `useCountUp` |
+| Modals | Fade and rise on open | `useDialog` → `animateDialogOpen` |
+| Drawer | Slides in from the right (tablet and up) or up from the bottom (phones) | same |
+| Popovers, toasts, wake-up notice, login and register cards, onboarding steps | Short entrance (0.2–0.35 s) | `useEnter` / `<Enter>` |
+
+- Defaults: `power3.out`, 0.45 s. Only `transform` and `opacity` animate; entrance styles are
+  cleared afterwards so hover and focus styles are untouched.
+- Every animation sits inside `gsap.matchMedia("(prefers-reduced-motion: no-preference)")`. With
+  reduced motion nothing is hidden or moved, and counters show their final value at once.
+- `useGSAP` reverts all tweens and ScrollTriggers when a component unmounts.
+- Spinners, the skeleton shimmer and the hero's "live" dot stay as tiny CSS loops
+  (`animate-spin`, `animate-shimmer`, `motion-safe:animate-ping`).
+- GSAP is used under its "Standard 'no charge' license" (from its npm metadata). Only the core and
+  ScrollTrigger are used, both in the public `gsap` package.
 
 ## Accessibility checklist
 

@@ -1,10 +1,10 @@
 {
-  "at": "2026-12-04T06:00:34.537Z",
+  "at": "2026-12-05T15:39:02.551Z",
   "site": "http://localhost:8790",
   "accounts": {
-    "donorEmail": "e2e.donor.mx8kqtlx@example.test",
-    "ngoEmail": "e2e.ngo.mx8kqtlx@example.test",
-    "orgName": "E2E Seva Trust mx8kqtlx"
+    "donorEmail": "e2e.donor.mxakut1i@example.test",
+    "ngoEmail": "e2e.ngo.mxakut1i@example.test",
+    "orgName": "E2E Seva Trust mxakut1i"
   },
   "passed": true,
   "steps": [
@@ -12,106 +12,106 @@
       "step": 1,
       "name": "Donor registers",
       "ok": true,
-      "ms": 2727,
+      "ms": 1120,
       "detail": "/donor"
     },
     {
       "step": 2,
       "name": "NGO registers",
       "ok": true,
-      "ms": 1726,
+      "ms": 1094,
       "detail": "/ngo/onboarding"
     },
     {
       "step": 3,
       "name": "NGO completes onboarding",
       "ok": true,
-      "ms": 3490,
-      "detail": "E2E Seva Trust mx8kqtlx"
+      "ms": 2446,
+      "detail": "E2E Seva Trust mxakut1i"
     },
     {
       "step": 4,
       "name": "Admin approves the organization",
       "ok": true,
-      "ms": 2631,
+      "ms": 2622,
       "detail": "verified"
     },
     {
       "step": 5,
       "name": "Donor creates and sends a donation",
       "ok": true,
-      "ms": 6977,
-      "detail": "12 items, sent to E2E Seva Trust mx8kqtlx"
+      "ms": 5994,
+      "detail": "12 items, sent to E2E Seva Trust mxakut1i"
     },
     {
       "step": 6,
       "name": "NGO accepts the request",
       "ok": true,
-      "ms": 1863,
+      "ms": 1701,
       "detail": "accepted; donor address and phone now visible"
     },
     {
       "step": 7,
       "name": "NGO proposes a pickup time",
       "ok": true,
-      "ms": 735,
-      "detail": "slot on 2026-12-05"
+      "ms": 1126,
+      "detail": "slot on 2026-12-06"
     },
     {
       "step": 8,
       "name": "Donor accepts the pickup time",
       "ok": true,
-      "ms": 2320,
+      "ms": 1146,
       "detail": "SCHEDULED"
     },
     {
       "step": 9,
       "name": "NGO marks collected",
       "ok": true,
-      "ms": 1909,
+      "ms": 1275,
       "detail": "COLLECTED"
     },
     {
       "step": 10,
       "name": "NGO marks distributed",
       "ok": true,
-      "ms": 574,
+      "ms": 599,
       "detail": "DISTRIBUTED, 4 people helped"
     },
     {
       "step": 11,
       "name": "Donor rates the donation",
       "ok": true,
-      "ms": 1868,
+      "ms": 1184,
       "detail": "5 stars"
     },
     {
       "step": 12,
       "name": "Donor reports a problem",
       "ok": true,
-      "ms": 415,
+      "ms": 449,
       "detail": "complaint raised"
     },
     {
       "step": 13,
       "name": "Admin resolves the complaint",
       "ok": true,
-      "ms": 2499,
+      "ms": 1395,
       "detail": "resolved"
     },
     {
       "step": 14,
       "name": "Admin KPI dashboard shows the activity",
       "ok": true,
-      "ms": 1774,
+      "ms": 922,
       "detail": "dashboard loaded"
     },
     {
       "step": 15,
       "name": "Admin downloads the donations CSV",
       "ok": true,
-      "ms": 818,
-      "detail": "donations-2026-12-04.csv: 311 rows, includes the new donation"
+      "ms": 361,
+      "detail": "donations-2026-12-05.csv: 311 rows, includes the new donation"
     }
   ]
 }

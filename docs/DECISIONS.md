@@ -383,3 +383,15 @@ step can be skipped. A dashboard card reminds users until the phone is verified,
     keyboard support, instead of the −/+ stepper.
 15. **"Pandit onboarding module"** in the original brief is read as the onboarding of organizations
     and individual beneficiaries who receive donations (PRD.md explains the mapping).
+
+## Decisions (UI refresh, 5 December 2026)
+
+1. **Base font size 16px** (was 18px). On laptops the larger base made every page look
+   oversized; 16px is the browser default and still passes the contrast and touch-target checks.
+2. **Theme: "warm, but modern"** (chosen by the project owner from four options): the cream,
+   forest-green and terracotta palette stays, surfaces are lighter and cards are white, and
+   headings use Inter instead of the Fraunces serif. The largest headings are one size smaller.
+3. **All animation uses GSAP** (requested by the project owner), through `frontend/src/lib/motion.tsx`.
+   Only GSAP core and `@gsap/react` are used; the scroll-in trigger is a small local helper
+   instead of the ScrollTrigger plugin, to keep about 18 KB gzip off the first page. Reduced
+   motion turns every animation off.

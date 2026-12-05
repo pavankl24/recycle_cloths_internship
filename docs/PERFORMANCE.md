@@ -31,9 +31,9 @@ changed, and what was **not** measured.
 | KPI breakdowns (`GET /admin/kpis/breakdowns`) | 507 ms | **151 ms** |
 | Donation monitor (`GET /admin/donations`) | 107 ms | **57 ms** |
 | Every donor/NGO/public read path | 0.4–12 ms | unchanged (already fast) |
-| Main JavaScript bundle | 504 KB (147 KB gzip) | **356 KB (110 KB gzip)** |
+| Main JavaScript bundle | 504 KB (147 KB gzip) | **356 KB (110 KB gzip)**; 430 KB (139 KB gzip) since the 5 December UI refresh added GSAP |
 | Third-party requests on page load | Google Fonts CSS + font files | **none** (self-hosted) |
-| Lighthouse mobile, landing / login / donor dashboard | 99 / 98 / 100 performance; landing accessibility 95 | **98 / 97 / 98** performance (final build), **100** accessibility and best practices on all three |
+| Lighthouse mobile, landing / login / donor dashboard | 99 / 98 / 100 performance; landing accessibility 95 | **98 / 97 / 98** performance (final build); **99 / 100 / 100** after the 5 December UI refresh; **100** accessibility and best practices on all three |
 | Load test (local, 10 connections) | n/a | login 35 req/s, directory 111 req/s, create donation 62 req/s, 0 errors |
 
 ## Database: the heaviest queries
@@ -204,7 +204,7 @@ keep the compute awake (uses compute hours) or move to a paid plan.
 | --- | --- |
 | Route-level code splitting: every page except the landing page is its own chunk (`React.lazy` + one shared skeleton) | main bundle 504 → 356 KB, gzip 147 → 110 KB; page chunks 2–23 KB |
 | Admin pages (including the dashboard charts) were already lazy (Phase 5) and stay out of donor/NGO bundles | |
-| Self-hosted fonts (`@fontsource-variable/inter`, `/fraunces`, weight axis only) instead of Google Fonts | no third-party CSS or font requests; Latin files 48 KB (Inter) and 37 KB (Fraunces); `font-display: swap` |
+| Self-hosted fonts (`@fontsource-variable/inter`, weight axis only) instead of Google Fonts | no third-party CSS or font requests; Latin file 48 KB; `font-display: swap`. (Fraunces, 37 KB, was also self-hosted until the 5 December UI refresh removed it.) |
 | `/assets/*` served with `Cache-Control: public, max-age=31536000, immutable` (hashed file names) | repeat visits load no JS/CSS/fonts from the network |
 | Images: the only raster image is the Open Graph preview (not loaded by the page); illustrations are inline SVG | |
 
@@ -259,6 +259,30 @@ critical CSS would need `unsafe-inline` or hashes in the CSP, which is not
 worth it at these scores.
 
 Results: `docs/perf/lighthouse-before.json`, `lighthouse-after.json`, `lighthouse-final.json`.
+
+### After the UI refresh (5 December 2026)
+
+The "warm, but modern" refresh (16px base size, Inter-only type, softer
+surfaces) moved all animation to GSAP (docs/DESIGN.md "Motion"). Measured the
+same way on the new production build (`docs/perf/lighthouse-ui-refresh.json`):
+
+| Page | Performance | Accessibility | Best practices | FCP | LCP | TBT | CLS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Landing | 99 | 100 | 100 | 0.8 s | 0.8 s | 114 ms | 0.002 |
+| Login | 100 | 100 | 100 | 0.8 s | 0.8 s | 8 ms | 0.026 |
+| Donor dashboard (signed in) | 100 | 100 | 100 | 0.6 s | 0.6 s | 19 ms | 0.032 |
+
+- **Bundle:** GSAP core and `@gsap/react` add about 29 KB gzip to the main
+  bundle (110 → 139 KB). GSAP's ScrollTrigger plugin (about 18 KB gzip more) is
+  not used: a 30-line scroll check in `frontend/src/lib/motion.tsx` starts the
+  scroll-in animations instead. Dropping the Fraunces font saves one 37 KB
+  font download.
+- **LCP:** the first try faded the hero in from opacity 0 and the landing
+  page's LCP rose to 2.6 s (score 96), because browsers do not count fully
+  transparent text as painted. The hero now fades from 1% opacity, which looks
+  the same, and LCP is back to 0.8 s.
+- These are local, single-laptop numbers like the ones above; run-to-run
+  variation is a few points.
 
 ## Load test
 
